@@ -9,9 +9,10 @@
 ## 安装与启动说明（零 WinDbg，仅需 Python）
 
 ### 1. 环境要求
-- **Python 3.11+**（安装时勾选 `Add Python to PATH`）
+- **Python 3.11+**（请从 python.org 下载安装并勾选 `Add Python to PATH`，勿使用微软商店空壳 `python.exe`）
 - **对应版本的 Vindictus: Defying Fate Demo 本体**（本仓库不含游戏本体）
 - **无需安装 WinDbg / cdb.exe**，**无需手动改 `UserGame.ini`**（启动器会自动备份并写入本地连接配置）
+- 依赖包 `cryptography`（`requirements.txt`）会在首次启动时自动安装（如离线环境可手动执行 `pip install -r requirements.txt`）
 
 ### 2. 文件夹放哪里？
 **放哪都行，不用强行塞进游戏本体目录里**——最推荐放在游戏根目录**旁边**（同级目录）：

@@ -239,8 +239,32 @@ def ensure_user_game_ini(game_ini: Path, http_port: int, log_file: Path) -> None
     log(log_file, f"Auto-configured UserGame.ini -> 127.0.0.1:{http_port}: {game_ini}")
 
 
+def ensure_dependencies(log_file: Path) -> None:
+    try:
+        import cryptography  # noqa: F401
+        return
+    except ImportError:
+        pass
+    msg = "检测到缺少 Python 依赖 cryptography，正在自动安装（首次运行需要联网）..."
+    print(msg, flush=True)
+    log(log_file, "Installing missing dependency: cryptography")
+    req = ROOT / "requirements.txt"
+    cmd = [str(py_exe()), "-m", "pip", "install", "--disable-pip-version-check"]
+    cmd += (["-r", str(req)] if req.is_file() else ["cryptography>=41.0.0"])
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if proc.returncode != 0:
+        tail = (proc.stderr or proc.stdout or "").strip()[-1500:]
+        raise RuntimeError(
+            "自动安装依赖 cryptography 失败。请联网后手动运行:\n"
+            f"  {py_exe()} -m pip install cryptography\n\n"
+            f"输出:\n{tail}"
+        )
+    log(log_file, "Dependency cryptography installed successfully")
+
+
 def preflight(profile: Path, game_exe: Path, log_file: Path) -> None:
     profile.mkdir(parents=True, exist_ok=True)
+    ensure_dependencies(log_file)
     game_ini = game_ini_for(game_exe)
     if not game_exe.is_file():
         raise RuntimeError(
@@ -274,7 +298,7 @@ def start_server(profile: Path, paths: dict[str, Path]):
     for _ in range(75):
         if proc.poll() is not None:
             stderr_fh.close()
-            err = paths["stderr"].read_text(encoding="utf-8", errors="replace")[:500]
+            err = paths["stderr"].read_text(encoding="utf-8", errors="replace").strip()[-4000:]
             raise RuntimeError(f"vd_server exited {proc.returncode}: {err}")
         info = _read_ready(paths["ready"])
         if info and info.get("status") == "ready" and int(info.get("pid", 0)) == proc.pid and endpoints_ok():
