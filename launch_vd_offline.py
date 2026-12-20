@@ -1,4 +1,4 @@
-"""VD-Offline quick launcher (vd_server.host + CDB client)."""
+"""VD-Offline quick launcher (vd_server.host + zero-WinDbg ctypes client)."""
 from __future__ import annotations
 
 import argparse
@@ -13,12 +13,13 @@ import sys
 import time
 import urllib.request
 
+from win_launcher import launch_game_with_patches
+
 ROOT = Path(__file__).resolve().parent
 DEFAULT_PROFILE = ROOT / "saves" / "live-play"
 HTTP_PORT, TOZ_PORT = 27080, 27081
 GAME_REL = Path("Vindictus/Binaries/Win64/Vindictus.exe")
 CONFIG_LOCAL = ROOT / "config.local.json"
-CDB_SCRIPT = ROOT / "scripts" / "cdb-resumed-local-probe.txt"
 
 
 def resolve_game_exe(cli_path: Path | None = None) -> Path:
@@ -55,6 +56,8 @@ def resolve_game_exe(cli_path: Path | None = None) -> Path:
 
 def game_ini_for(game_exe: Path) -> Path:
     return game_exe.parents[2] / "Config" / "UserGame.ini"
+
+
 DEFAULTS = (
     "[/Script/Vindictus.VinSettingLocal]\r\nVersion=5\r\nResolutionSizeX=1600\r\nResolutionSizeY=900\r\n"
     "LastUserConfirmedResolutionSizeX=1600\r\nLastUserConfirmedResolutionSizeY=900\r\n"
@@ -69,7 +72,6 @@ def _paths(profile: Path) -> dict[str, Path]:
         "ready": profile / "ready.json",
         "stop": profile / "stop.flag",
         "events": profile / "events-latest.jsonl",
-        "cdb_log": profile / "cdb-latest.log",
         "log": profile / "launcher.log",
         "stderr": profile / "vd-server.stderr.log",
     }
@@ -101,21 +103,6 @@ def py_exe() -> Path:
     if p.name.lower() == "pythonw.exe" and p.with_name("python.exe").exists():
         return p.with_name("python.exe")
     return p
-
-
-def find_cdb() -> Path | None:
-    for name in ("cdbX64.exe", "cdb.exe"):
-        found = shutil.which(name)
-        if found:
-            return Path(found)
-    local_app = os.environ.get("LOCALAPPDATA", "").strip()
-    cands = [Path(r"C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe")]
-    if local_app:
-        cands.insert(0, Path(local_app) / "Microsoft/WindowsApps/cdbX64.exe")
-    for cand in cands:
-        if cand.exists():
-            return cand
-    return None
 
 
 def pid_alive(pid: int) -> bool:
@@ -205,27 +192,68 @@ def _matches_running_profile(ready_file: Path, profile: Path) -> bool:
     )
 
 
-def preflight(profile: Path, game_exe: Path) -> Path:
+def ensure_user_game_ini(game_ini: Path, http_port: int, log_file: Path) -> None:
+    target_line = f'EndPointJsonUrl="http://127.0.0.1:{http_port}/endpoints.json"'
+    section_header = "[/Script/Vindictus.VinReleaseEnvironment]"
+    if not game_ini.is_file():
+        game_ini.parent.mkdir(parents=True, exist_ok=True)
+        game_ini.write_text(f"{section_header}\r\n{target_line}\r\n", encoding="utf-8")
+        log(log_file, f"Created UserGame.ini -> 127.0.0.1:{http_port}: {game_ini}")
+        return
+    raw = game_ini.read_text(encoding="utf-8-sig", errors="replace")
+    if f"127.0.0.1:{http_port}" in raw:
+        return
+    backup = game_ini.with_name(game_ini.name + ".vd_backup")
+    if not backup.exists():
+        shutil.copy2(game_ini, backup)
+        log(log_file, f"Backed up UserGame.ini -> {backup.name}")
+    lines = raw.splitlines()
+    out: list[str] = []
+    in_section = False
+    replaced = False
+    found_section = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            if in_section and not replaced:
+                out.append(target_line)
+                replaced = True
+            in_section = (stripped.lower() == section_header.lower())
+            if in_section:
+                found_section = True
+            out.append(line)
+            continue
+        if in_section and stripped.lower().startswith("endpointjsonurl="):
+            out.append(target_line)
+            replaced = True
+            continue
+        out.append(line)
+    if found_section and not replaced:
+        out.append(target_line)
+    elif not found_section:
+        if out and out[-1].strip():
+            out.append("")
+        out.append(section_header)
+        out.append(target_line)
+    game_ini.write_text("\r\n".join(out) + "\r\n", encoding="utf-8")
+    log(log_file, f"Auto-configured UserGame.ini -> 127.0.0.1:{http_port}: {game_ini}")
+
+
+def preflight(profile: Path, game_exe: Path, log_file: Path) -> None:
     profile.mkdir(parents=True, exist_ok=True)
     game_ini = game_ini_for(game_exe)
-    cdb = find_cdb()
-    errs = [m for ok, m in (
-        (game_exe.is_file(), f"未找到游戏程序 Vindictus.exe（当前: {game_exe}）。请把本文件夹放到游戏目录旁，或在 config.local.json 中设置 game_exe，或加 --game-exe 参数。"),
-        (game_ini.is_file(), f"游戏配置不存在: {game_ini}"),
-        (CDB_SCRIPT.is_file(), f"CDB 脚本不存在: {CDB_SCRIPT}"),
-        (cdb is not None, "未找到 cdbX64.exe / cdb.exe（请安装 Windows Debugging Tools / WinDbg）"),
-    ) if not ok]
-    if errs:
-        raise RuntimeError("\n".join(errs))
-    if f"127.0.0.1:{HTTP_PORT}" not in game_ini.read_text(encoding="utf-8", errors="replace"):
-        raise RuntimeError(f"UserGame.ini 未指向 127.0.0.1:{HTTP_PORT}: {game_ini}")
+    if not game_exe.is_file():
+        raise RuntimeError(
+            f"未找到游戏程序 Vindictus.exe（当前: {game_exe}）。"
+            "请把本文件夹放到游戏目录旁，或在 config.local.json 中设置 game_exe，或加 --game-exe 参数。"
+        )
+    ensure_user_game_ini(game_ini, HTTP_PORT, log_file)
     local_app = os.environ.get("LOCALAPPDATA", "").strip()
     if local_app:
         uini = Path(local_app) / "Vindictus/Saved/Config/Windows/GameUserSettings.ini"
         if not uini.exists():
             uini.parent.mkdir(parents=True, exist_ok=True)
             uini.write_bytes(DEFAULTS)
-    return cdb
 
 
 def start_server(profile: Path, paths: dict[str, Path]):
@@ -298,7 +326,7 @@ def main() -> int:
         if not gui:
             print(banner)
         log(paths["log"], "VD-Offline Demo Preview | Free community build by Echo Works / Auth3r (Not for resale)")
-        cdb = preflight(profile, game_exe)
+        preflight(profile, game_exe, paths["log"])
         if not args.check and game_running():
             log(paths["log"], "Game already running")
             if gui:
@@ -308,9 +336,12 @@ def main() -> int:
         if args.check:
             log(paths["log"], "CHECK_OK")
             return 0
-        cmd = [str(cdb), "-G", "-c", f"$<{CDB_SCRIPT}", "-logo", str(paths["cdb_log"]), str(game_exe), "-nosteam", "-textconfig"]
-        log(paths["log"], "Launch: " + " ".join(cmd))
-        rc = subprocess.Popen(cmd, cwd=str(game_exe.parent), creationflags=0 if args.console else NO_WIN).wait()
+        rc = launch_game_with_patches(
+            game_exe,
+            args=("-nosteam", "-textconfig"),
+            cwd=game_exe.parent,
+            log_fn=lambda msg: log(paths["log"], msg),
+        )
         log(paths["log"], f"Game exited (rc={rc})")
         return 0
     except Exception as e:

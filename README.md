@@ -6,12 +6,12 @@
 
 **Vindictus: Defying Fate (Demo)** 的独立本地离线服务端抢鲜预览版（等待 2027-01-07 Beta 版后继续跟进更新）。
 
-## 安装与启动说明（无需图形界面）
+## 安装与启动说明（零 WinDbg，仅需 Python）
 
 ### 1. 环境要求
 - **Python 3.11+**（安装时勾选 `Add Python to PATH`）
-- **Windows Debugging Tools / WinDbg**（需要系统里能找到 `cdbX64.exe` 或 `cdb.exe`）
 - **对应版本的 Vindictus: Defying Fate Demo 本体**（本仓库不含游戏本体）
+- **无需安装 WinDbg / cdb.exe**，**无需手动改 `UserGame.ini`**（启动器会自动备份并写入本地连接配置）
 
 ### 2. 文件夹放哪里？
 **放哪都行，不用强行塞进游戏本体目录里**——最推荐放在游戏根目录**旁边**（同级目录）：
@@ -30,14 +30,12 @@ D:\Games\
 4. 同级或上级目录下的 `Vindictus/Binaries/Win64/Vindictus.exe`
 5. 各盘符根目录及常见 Steam 库路径下的 `Vindictus Defying Fate Demo`
 
-### 3. 启动前检查 `UserGame.ini`
-确保游戏目录下的 `Vindictus/Config/UserGame.ini` 指向本地服务端端口 `127.0.0.1:27080`。
-
-### 4. 一键启动
+### 3. 一键启动
 双击根目录的 **`启动VD离线版.bat`**，或命令行运行：
 ```powershell
 python launch_vd_offline.py
 ```
+首次启动会自动创建 `saves/live-play/` 本地存档，并自动将游戏目录下的 `Vindictus/Config/UserGame.ini` 指向本地服务端（原文件自动备份为 `UserGame.ini.vd_backup`）。
 
 ## 当前已打通功能
 - 独立本地登录、进主城 / 进副本 / 主线流程推进
@@ -64,6 +62,7 @@ $env:VD_CAPTURE_RPC = "1"
 ## 目录说明
 - `vd_server/`：独立离线服务端核心逻辑与最小兼容数据表（`vd_server/data/`）
 - `tools/`：服务端依赖的编解码模块
-- `launch_vd_offline.py` / `启动VD离线版.bat`：本地启动器
+- `win_launcher.py`：纯 Python `ctypes` 轻量启动器（替代 WinDbg / `cdb.exe`，不修改硬盘上的 `Vindictus.exe`）
+- `launch_vd_offline.py` / `启动VD离线版.bat`：本地启动入口
 
 本仓库**不含**任何游戏本体二进制、逆向内存 dump、个人存档或私钥。
