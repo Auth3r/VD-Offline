@@ -366,11 +366,10 @@ class GameStateStore:
     """Direct, single-connection-per-DB runtime store. Zero audit replay."""
 
     def __init__(self, profile_dir: Path, *, track_sql: bool = False):
-        self.profile_dir = Path(profile_dir).resolve(strict=True)
+        self.profile_dir = Path(profile_dir).resolve(strict=False)
+        self.profile_dir.mkdir(parents=True, exist_ok=True)
         self.char_path = self.profile_dir / "characters.sqlite3"
         self.journal_path = self.profile_dir / "gameplay-events.sqlite3"
-        if not self.char_path.is_file() or not self.journal_path.is_file():
-            raise FileNotFoundError("Profile lacks characters.sqlite3 or gameplay-events.sqlite3")
 
         self.db = sqlite3.connect(str(self.char_path), timeout=10, isolation_level=None)
         self.jdb = sqlite3.connect(str(self.journal_path), timeout=10, isolation_level=None)

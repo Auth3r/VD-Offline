@@ -98,9 +98,27 @@ def main() -> int:
     parser.add_argument("--track-sql", action="store_true")
     args = parser.parse_args()
 
-    profile = args.profile.resolve(strict=True)
-    account_db = (args.account_db or (profile / "accounts.private.sqlite3")).resolve(strict=True)
-    selection = (args.local_profile or (profile / "local-profile.private.json")).resolve(strict=True)
+    profile = args.profile.resolve(strict=False)
+    profile.mkdir(parents=True, exist_ok=True)
+    account_db = (args.account_db or (profile / "accounts.private.sqlite3")).resolve(strict=False)
+    selection = (args.local_profile or (profile / "local-profile.private.json")).resolve(strict=False)
+    if not selection.is_file():
+        selection.parent.mkdir(parents=True, exist_ok=True)
+        selection.write_text(
+            json.dumps({"local_profile": "vd-local-player", "slot_version": "", "slot_region": ""}, indent=2),
+            encoding="utf-8",
+        )
+    if not account_db.is_file():
+        account_db.parent.mkdir(parents=True, exist_ok=True)
+        sel_cfg = json.loads(selection.read_text(encoding="utf-8"))
+        acct_name = str(sel_cfg.get("local_profile") or "vd-local-player")
+        with closing(sqlite3.connect(str(account_db))) as db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS local_users ("
+                "uid INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL UNIQUE)"
+            )
+            db.execute("INSERT OR IGNORE INTO local_users(account) VALUES (?)", (acct_name,))
+            db.commit()
     config, expected_uid = _load_profile_config(profile, account_db, selection)
 
     events = EventLogger(args.events_file.resolve() if args.events_file else None)
