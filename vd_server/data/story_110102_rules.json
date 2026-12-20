@@ -1,0 +1,1249 @@
+{
+  "format_version": "story-activity-runtime-rules-v1",
+  "story_line": 110102,
+  "review_rules_sha256": "2aedcb71f7cb3490ed88690968ee22a8ccac6c4e24594567eedd86dc42bfd911",
+  "director_message_id": "63971095508394754",
+  "scope": "isolatedC explicitlocal rules; production/desktop selection unchanged",
+  "rules": [
+    {
+      "phase_id": 110102010,
+      "story_line": 110102,
+      "goal_id": 1101020101,
+      "cause": {
+        "type_id": 2421949285,
+        "kind": "EndLevelSequence",
+        "base_type": 14,
+        "command": 13,
+        "params": {
+          "sequence_name": "LSM_C1EP1_SN040_Master"
+        },
+        "params_sha256": "7aa1fd591bc704564d40dbd87f45285cb5af75b47bc9db62191e4394a02bb69c",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "adopt_completed_no_new_cause",
+      "first_activation": {
+        "enabled": false,
+        "mode": "adopt_completed",
+        "predecessors": [],
+        "legacy_source_only": true,
+        "no_replay": true
+      },
+      "successor_edge_ref": "271e0995c52a8437afbcc7ccd1da6f194eddf1c114d46c06f5270e924cdae738",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "c6da3f3f5b88b50cd5dda5cb5dba2c6330099aab3dff9c13cf0db38c8e27669d",
+      "source_goal_row_sha256": "9fd46444d516692a0663f52943d50d1fc456862acc897779d052fbab3bc61272",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "ad459afe92b6d6c2b13196b289043ee845aaf0faf2b6cc0d04beb458946f9e64"
+    },
+    {
+      "phase_id": 110102020,
+      "story_line": 110102,
+      "goal_id": 1101020201,
+      "cause": {
+        "type_id": 3345861591,
+        "kind": "EndDialogue",
+        "base_type": 13,
+        "command": 12,
+        "params": {
+          "dialogue_id": 2101122
+        },
+        "params_sha256": "899201d0cf3c5a895002b99b30a901ec27625727426cb18323aa1cd1f89ecc8c",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "adopt_completed_no_new_cause",
+      "first_activation": {
+        "enabled": false,
+        "mode": "adopt_completed",
+        "predecessors": [
+          110102010
+        ],
+        "legacy_source_only": true,
+        "no_replay": true
+      },
+      "successor_edge_ref": "2469edb4da0277dbcd7cf4e6501346dcd3fbcfbbabdf5b65d4c57f4a6ba7f0b4",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "f65e6fdd6b6de0b020ab63a3d1e0168fecef845533fac17af9732905c2aca4c0",
+      "source_goal_row_sha256": "d0bc302d1566ad912ca221386aada8a220ad867c5cb908a5e3502271a5a3a318",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "5e61cea87664e136cdc812c4e1b2725fa3b95eb3df305e00d7b2127231a5fa21"
+    },
+    {
+      "phase_id": 110102030,
+      "story_line": 110102,
+      "goal_id": 1101020301,
+      "cause": {
+        "type_id": 937294102,
+        "kind": "InteractObject",
+        "base_type": 11,
+        "command": 8,
+        "params": {
+          "world_object_id": "Campsite_Northruin01"
+        },
+        "params_sha256": "1a42e8760742db140acb648aac79a996d07efb516ae54474955d92e449d3768d",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": false,
+        "mode": "adopt_pending",
+        "predecessors": [
+          110102020
+        ],
+        "legacy_source_only": true,
+        "no_replay": true
+      },
+      "successor_edge_ref": "fe1a28ed2c269b467bd02a92b4735b039cfac5c6cb19bbf7e7d3802a99eef071",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "a56656ddd1bcd0633fc2a03f4b5a5d26a4dd2a1df9eaef211133d76b4a13d902",
+      "source_goal_row_sha256": "5d119ac33e66116f4538e38062dbe5a15fd548009709f7051f195fb2ab2d523f",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "07c0bf9a76423f20925e921b13d1900d6438aaea207c446c9a740d690ccb1885"
+    },
+    {
+      "phase_id": 110102040,
+      "story_line": 110102,
+      "goal_id": 1101020401,
+      "cause": {
+        "type_id": 3345861591,
+        "kind": "EndDialogue",
+        "base_type": 13,
+        "command": 12,
+        "params": {
+          "dialogue_id": 2101123
+        },
+        "params_sha256": "2b23e012c021dbf739c36246bb2387b7bc6a062c8bf5f23f963a16b4850f8591",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102030
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "af56025264ad7bbc6ec5fc4c6ff27cc456eb30e9afe01b7ce4cf835b6bc887e0",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "395f04c735b258576d012a89182880b07674adf19bfe861691e1caf1a0aa5b2b",
+      "source_goal_row_sha256": "3d23c4a429cdae9992a19ef1507056e45cd61f61f98f405df372685fec1d8bb0",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "21a8636396f2fb15a588b1e0d5e26fdda811870643afcee2b9ca51f644a0d763"
+    },
+    {
+      "phase_id": 110102045,
+      "story_line": 110102,
+      "goal_id": 1101020451,
+      "cause": {
+        "type_id": 937294102,
+        "kind": "EnterTrigger",
+        "base_type": 7,
+        "command": 7,
+        "params": {
+          "world_object_id": "VinEventTriggerVolume_C1EP1_SN000_FD010"
+        },
+        "params_sha256": "40af14c1ee8266c391d5ddbbf4eea3cf9677b2175f80464c976de1de807bd1bd",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102040
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "779a58478b9ea5a856e204e69cdbfc7097af7a29897c9cc931ad9371a0e7c302",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "fa1ce53f6e99290046a85ab959f31e6cfb5a1d04aee9f030786104df924c3983",
+      "source_goal_row_sha256": "33bb7bc4dbd34b89c3b34b806c9c9bdc9ab758ca38037decf7d5dbb31d0b9ee6",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "15e6ca7a9a95957ec546cf663aec6e130658523e01970167ac2be770b21fb094"
+    },
+    {
+      "phase_id": 110102046,
+      "story_line": 110102,
+      "goal_id": 1101020461,
+      "cause": {
+        "type_id": 937294102,
+        "kind": "EnterTrigger",
+        "base_type": 7,
+        "command": 7,
+        "params": {
+          "world_object_id": "ETV_Northruin_SL_C1EP1_22"
+        },
+        "params_sha256": "3baa6e430bc1204d294911edbe1ce74c40510a976be8492653317356c4e4d940",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102045
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "edge_110102046_110102047",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "50f4bed597adc662fd5eb654d9ddc8fa575372c0c8f1689fc659117003435c71",
+      "source_goal_row_sha256": "280d46a72da85ff67002efb9153ce8959e3daaaf0ea439e0fd959d3182ae3c77",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "b64da6cd33cdea59ab56277f97257edbc45128997f853e6d730a5f56e0eb58d3"
+    },
+    {
+      "phase_id": 110102047,
+      "story_line": 110102,
+      "goal_id": 1101020471,
+      "cause": {
+        "type_id": 937294102,
+        "kind": "InteractObject",
+        "base_type": 11,
+        "command": 8,
+        "params": {
+          "world_object_id": "BP_LootBoxSmall_Northruin_10"
+        },
+        "params_sha256": "b9785e6ee5dc2b1de6b5b244f85608d1a07f2583af953f29caf08d06dda61cb3",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102046
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "edge_110102047_110102050",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "2eca179a6b7d82f3aca811cde85487d5cf5e71444f184506aa53ef702939aef0",
+      "source_goal_row_sha256": "073ec32c08eee8d2ef4509165ffd237da6d13f55f6c232f3b6f0e495c3e6bd3e",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "b6535937d93e61fd3f4192b5f14e8234ced767019c52970534c2ef21fd55c3b4"
+    },
+    {
+      "phase_id": 110102050,
+      "story_line": 110102,
+      "goal_id": 1101020501,
+      "cause": {
+        "type_id": 937294102,
+        "kind": "EnterTrigger",
+        "base_type": 7,
+        "command": 7,
+        "params": {
+          "world_object_id": "ETV_Northruin_SL_C1EP1_13"
+        },
+        "params_sha256": "e0d4b64906f4f48f0484f4e1b99fbaaac7cf9bacf986b3834d3251b9b9ae5b8b",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102047
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "edge_110102050_110102055",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "54e1368b490c84b134a3dea4fdbbca89f6953f250bbecc2644a5fe3e54c02b0e",
+      "source_goal_row_sha256": "6c3222f9d246774b0ca21158fd50b39af48aff0cd93f7ab70661df971a8d7187",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "ff7560d23744840cde12606e9eb4e8331b4f8267b02b93b909d65eff5afde73e"
+    },
+    {
+      "phase_id": 110102055,
+      "story_line": 110102,
+      "goal_id": 1101020551,
+      "cause": {
+        "type_id": 937294102,
+        "kind": "EnterTrigger",
+        "base_type": 7,
+        "command": 7,
+        "params": {
+          "world_object_id": "VinEventTriggerVolume_C1EP1_SN000_FD020"
+        },
+        "params_sha256": "df3f85d02447e6f2bb548ca3ef3d8141d32a0a288dae23dd28ed7120d3eff6f9",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102045
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "9d4f7286cd6562b01f2d007a2f1d914048b70b6cb323c87c3006ce6e40205821",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "03e7641f6b1610241a658441cbc8a62d876f2804e9c9c365dc1ffd4527c8d502",
+      "source_goal_row_sha256": "a601a0a936e768e0ef565b72d9130e1501e0b314f45b588ae6c69e962d7e02ab",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "2fc7e34b44809fbb363628e4e7367e6ff2254186229397cf39887e4b8300b0a4"
+    },
+    {
+      "phase_id": 110102060,
+      "story_line": 110102,
+      "goal_id": 1101020601,
+      "cause": {
+        "type_id": 2421949285,
+        "kind": "EndLevelSequence",
+        "base_type": 14,
+        "command": 13,
+        "params": {
+          "sequence_name": "LSM_C1EP1_SN050_Master"
+        },
+        "params_sha256": "2af9ab2d2884839d9c5a2b969b8d23ac2c2ee63165cc7747890d5cca4a6016b5",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102050,
+          110102055
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "fe3febd99702ef5959fa3829fecce88a7ab474ce2b1c18afe03f343af24318cf",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "cb97d0aad5bb405af1a4f2326a307eb8b73b86853639efbba07d249b9dea6cb3",
+      "source_goal_row_sha256": "98938febf95e974d08a18bd62c9c15668b9cabb8ae8353de62da0a54e0035fa3",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "d05dd75aeff05af20a48535afcb09852a66b48a4c8b0895480d755e1cd810e89"
+    },
+    {
+      "phase_id": 110102070,
+      "story_line": 110102,
+      "goal_id": 1101020701,
+      "cause": {
+        "type_id": 4112192,
+        "kind": "EnemyKill",
+        "base_type": 1,
+        "command": 1,
+        "params": {
+          "monster_id": 13010101
+        },
+        "params_sha256": "b9af2ee1bfd62de1dcd6a5b009e6d61d01d481c04b05f04cbfcac931709ccb95",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102060
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "205977b17f21fdb9d759c477eadd70af834a4358c93f29e043ba31de3434d39e",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "e765f055f4128f9250be43561a26b65b3c25d4b11dce3d304dddf69d5503e370",
+      "source_goal_row_sha256": "fbfa7cf8d60fadbc4edda60bb18308db39d25a59343ed57570d03a4ba0d9600c",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "de969333194f90343b54dd72d39e1328069830fad825fce5e587779bc44ec366"
+    },
+    {
+      "phase_id": 110102080,
+      "story_line": 110102,
+      "goal_id": 1101020801,
+      "cause": {
+        "type_id": 3345861591,
+        "kind": "EndDialogue",
+        "base_type": 13,
+        "command": 12,
+        "params": {
+          "dialogue_id": 2101126
+        },
+        "params_sha256": "4a544bffa3c3c5cd989823b0e78c2de1fc65318a4d57f8faea4e7d456f4a6610",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102070
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": "aa6b06fde4dd801f04d559e15fbfdd5270da6f535966b99eb3ef1823134b58e1",
+      "outgoing_status": "explicit_local_policy_enabled",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "48713e952b39bbb8f313fa464e532eddb9b5e23e95d7a39a0ef414ea25a9569c",
+      "source_goal_row_sha256": "bbad41d9e121a2bd2f8fb26bf59891f6b7aab9ca0b99379905dd4d1e1c2209f5",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal_rules_v2"
+      ],
+      "extra_completion_requirements": [],
+      "rule_ref": "211783ff2aadc303340fd1aea9f78112af151c30e29852d0787abef80505c99f"
+    },
+    {
+      "phase_id": 110102090,
+      "story_line": 110102,
+      "goal_id": 1101020901,
+      "cause": {
+        "type_id": 3170900023,
+        "kind": "EnterLevel",
+        "base_type": 6,
+        "command": 6,
+        "params": {
+          "level_id": 2001
+        },
+        "params_sha256": "b4173f3e06cee150ce2481a9c4562549277738014e0747cf8c2fb39bff7cda66",
+        "achieve_count": 1,
+        "arg2": ""
+      },
+      "completion_mode": "match_only_frozen_armed_current_activity",
+      "first_activation": {
+        "enabled": true,
+        "mode": "parent_edge_only",
+        "predecessors": [
+          110102080
+        ],
+        "legacy_source_only": false,
+        "no_replay": true
+      },
+      "successor_edge_ref": null,
+      "outgoing_status": "UNSUPPORTED_UNKNOWN",
+      "requires_arm": true,
+      "requires_arrival": true,
+      "requires_cause_journal_after_birth": true,
+      "requires_fresh_registry": true,
+      "requires_current_owned_socket_head_token": true,
+      "source_phase_row_sha256": "31bc5afbc1ea0afba01634f55bf290f6a46a0d60c6cef23cd932f59f91409480",
+      "source_goal_row_sha256": "35e329bb904e64844d70d2dbc691e5f3ea7c54e688eb3babad8e9ef7e697d144",
+      "source_refs": [
+        "original_catalog",
+        "typed_decoder",
+        "goal090_typed_source"
+      ],
+      "extra_completion_requirements": [
+        "actualMap/Level sentoutcomeCOMMIT",
+        "actualtypedEnterLevel2001 journal",
+        "sameworld/identity/arrival proof"
+      ],
+      "rule_ref": "304d86248e56e72dcc965447c71158a8a00de388fedfdf2d495c3f6cc1830504"
+    }
+  ],
+  "edges": [
+    {
+      "from_phase_id": 110102010,
+      "to_phase_id": 110102020,
+      "enabled": true,
+      "policy_name": "local-sn040-completed-to-pending020-v1",
+      "policy_ref": "36d809e90088b8e0aaea5aff6e29acbaa2920deb09ac3de9c92651e0fc0156b3",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy010_sources",
+        "policy010_formula"
+      ],
+      "edge_ref": "271e0995c52a8437afbcc7ccd1da6f194eddf1c114d46c06f5270e924cdae738"
+    },
+    {
+      "from_phase_id": 110102020,
+      "to_phase_id": 110102030,
+      "enabled": true,
+      "policy_name": "explicit-local-investigation-020-030-040-v1",
+      "policy_ref": "b023989fbf66536c863276f48a8d1609a70a49993f537309b699b07742abe190",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy020_030"
+      ],
+      "edge_ref": "2469edb4da0277dbcd7cf4e6501346dcd3fbcfbbabdf5b65d4c57f4a6ba7f0b4"
+    },
+    {
+      "from_phase_id": 110102030,
+      "to_phase_id": 110102040,
+      "enabled": true,
+      "policy_name": "explicit-local-investigation-020-030-040-v1",
+      "policy_ref": "b023989fbf66536c863276f48a8d1609a70a49993f537309b699b07742abe190",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy020_030"
+      ],
+      "edge_ref": "fe1a28ed2c269b467bd02a92b4735b039cfac5c6cb19bbf7e7d3802a99eef071"
+    },
+    {
+      "from_phase_id": 110102040,
+      "to_phase_id": 110102045,
+      "enabled": true,
+      "policy_name": "explicit-local-040-045-v1",
+      "policy_ref": "647ae3b2bf721fd573f788da586209b9f8a8af1128eb76945a1436b2a3d0fa16",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy040_045"
+      ],
+      "edge_ref": "af56025264ad7bbc6ec5fc4c6ff27cc456eb30e9afe01b7ce4cf835b6bc887e0"
+    },
+    {
+      "from_phase_id": 110102045,
+      "to_phase_id": 110102046,
+      "enabled": true,
+      "policy_name": "explicit-local-045-046-authored-v1",
+      "policy_ref": "bd8bfc99e1a10f31f8c872a9eaf869d3006c9ebb278694770fb4c7b14e305cae",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy045_055",
+        "guard_dialogue_source",
+        "old_Main045guard",
+        "old_Main66_result"
+      ],
+      "edge_ref": "779a58478b9ea5a856e204e69cdbfc7097af7a29897c9cc931ad9371a0e7c302"
+    },
+    {
+      "from_phase_id": 110102046,
+      "to_phase_id": 110102047,
+      "enabled": true,
+      "policy_name": "local-ruins-046-047-v1",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "edge_ref": "edge_110102046_110102047"
+    },
+    {
+      "from_phase_id": 110102047,
+      "to_phase_id": 110102050,
+      "enabled": true,
+      "policy_name": "local-ruins-047-050-v1",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "edge_ref": "edge_110102047_110102050"
+    },
+    {
+      "from_phase_id": 110102050,
+      "to_phase_id": 110102055,
+      "enabled": true,
+      "policy_name": "local-ruins-050-055-v1",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "edge_ref": "edge_110102050_110102055"
+    },
+    {
+      "from_phase_id": 110102050,
+      "to_phase_id": 110102060,
+      "enabled": false,
+      "policy_name": "local-ruins-050-completed-cutscene-060-v1",
+      "policy_ref": "d3ed8729ae05471a5e2d2ca966f8d2dbbfe9c7e412ef747aa35e984f0bb20cdc",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy050_055_060",
+        "approach_authored",
+        "approach_parameters",
+        "policy070_080"
+      ],
+      "edge_ref": "bfdd9d186a9bd4bca016b6cfdb5c10b8481c78d947f7fcd37e1d5f7e118059ae"
+    },
+    {
+      "from_phase_id": 110102055,
+      "to_phase_id": 110102060,
+      "enabled": true,
+      "policy_name": "local-ruins-055-completed-cutscene-060-v1",
+      "policy_ref": "1ef9f002c2356876940011056add8f7f7ffcad42303c5678618b2d9346bf191f",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy050_055_060",
+        "approach_authored",
+        "approach_parameters",
+        "policy070_080"
+      ],
+      "edge_ref": "9d4f7286cd6562b01f2d007a2f1d914048b70b6cb323c87c3006ce6e40205821"
+    },
+    {
+      "from_phase_id": 110102060,
+      "to_phase_id": 110102070,
+      "enabled": true,
+      "policy_name": "local-ruins-060-completed-boss-goal-070-v1",
+      "policy_ref": "5c6073cc89f1bcf436269c0e29d2674a5e36a62279bb3edd045ed0bbf681ae24",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy060_070",
+        "policy070_080",
+        "late_authored"
+      ],
+      "edge_ref": "fe3febd99702ef5959fa3829fecce88a7ab474ce2b1c18afe03f343af24318cf"
+    },
+    {
+      "from_phase_id": 110102070,
+      "to_phase_id": 110102080,
+      "enabled": true,
+      "policy_name": "local-ruins-070-completed-investigation-080-v1",
+      "policy_ref": "0ff01bc13b1c3cbd9d74883ae04fa01965bef5b90a916103feb33ddf27d67fe5",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy070_080",
+        "late_authored"
+      ],
+      "edge_ref": "205977b17f21fdb9d759c477eadd70af834a4358c93f29e043ba31de3434d39e"
+    },
+    {
+      "from_phase_id": 110102080,
+      "to_phase_id": 110102090,
+      "enabled": true,
+      "policy_name": "local-ruins-080-completed-return-090-v1",
+      "policy_ref": "953faed1de18613d65d72c9785a95beac2a44cf66bb2c0a600e58aaacd1fabdc",
+      "guard_ref": null,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_sent": true,
+      "birth_source": "parent_goal_complete_notice_ref",
+      "provenance": {
+        "kind": "explicit_local_policy_off",
+        "historical_default_enabled": false,
+        "original_automatic_next": false,
+        "offline_cause_evidence": true,
+        "native_cause_evidence": false
+      },
+      "source_refs": [
+        "policy080_090"
+      ],
+      "edge_ref": "aa6b06fde4dd801f04d559e15fbfdd5270da6f535966b99eb3ef1823134b58e1"
+    }
+  ],
+  "guards": {
+    "dialog_pair_2101186_2101187": {
+      "kind": "dialog_pair_2101186_2101187",
+      "activity_phase_id": 110102045,
+      "requires_parent_completed": true,
+      "requires_parent_goal_complete_notice_outcome": "sent",
+      "accept_before_parent_goal_complete_notice_sent": false,
+      "requires_current_activity_birth": true,
+      "requires_journal_event_id_gt_activity_birth": true,
+      "requires_fresh_new_journal_event_id": true,
+      "requires_same_current_owner_socket_head_token": true,
+      "require_complete_typed_frame": true,
+      "mode": "all",
+      "order": "any",
+      "select_occurrence": "first_new_journal_event_per_unsatisfied_key",
+      "duplicate_key": "no_new_version_no_notice",
+      "max_transition_causes_per_journal_event_id": 1,
+      "keys_must_use_distinct_journal_event_ids": true,
+      "keys": [
+        {
+          "key": "2101186",
+          "cause": {
+            "type_id": 3345861591,
+            "kind": "EndDialogue",
+            "base_type": 13,
+            "params": {
+              "dialogue_id": 2101186
+            }
+          }
+        },
+        {
+          "key": "2101187",
+          "cause": {
+            "type_id": 3345861591,
+            "kind": "EndDialogue",
+            "base_type": 13,
+            "params": {
+              "dialogue_id": 2101187
+            }
+          }
+        }
+      ],
+      "guard_refs_shape": [
+        "key",
+        "journal_event_id",
+        "row_sha256"
+      ],
+      "guard_refs_order": "ascending key",
+      "guard_refs_encoding": "canonical JSON array",
+      "guard_digest_domain": "canonical keyset plus satisfied refs",
+      "missing_key_effect": {
+        "successor_births": 0,
+        "successor_notices": 0,
+        "successor_in_Entry": false
+      },
+      "persistence": "generic activity_version guarded state fields only; no phase-specific table",
+      "activation_birth_source": "parent activated version_ref after allguard keys satisfied",
+      "source_refs": [
+        "policy045_055",
+        "guard_dialogue_source",
+        "old_Main045guard",
+        "old_Main66_result",
+        "old_Main66_closed"
+      ],
+      "directive_message_id": "63971095508394754",
+      "source_policy_predicates_adapted_only_by_explicit_directive": true,
+      "guard_ref": "0ce6c415cdd44cece6de5eceb8004ddd96a4eb4b2b2e0becde2583f6fc48aeea"
+    }
+  },
+  "decoder": {
+    "source_ref": "typed_decoder",
+    "outer_type_id": 1480300484,
+    "call": "world_goal_events(body, selector=1)",
+    "whole_frame_required": true,
+    "raw_group_key_grants_authority": false
+  },
+  "notification": {
+    "selector": 1,
+    "wire_source_refs": [
+      "wire_story",
+      "wire_transport",
+      "wire_frame"
+    ],
+    "goal_complete": {
+      "type_id": 2588552511,
+      "body": "complete committedGoalMap, neverdelta"
+    },
+    "activation": [
+      {
+        "kind": "phase",
+        "type_id": 1438705314,
+        "body_bytes": 30,
+        "frame_bytes": 55
+      },
+      {
+        "kind": "goal_map",
+        "type_id": 2588552511,
+        "body": "complete committedGoalMap, neverdelta"
+      }
+    ],
+    "goal_map_body_bytes": {
+      "nonempty": "19+38*N",
+      "empty": 10,
+      "N": "exact actual completecommittedGoalMap count"
+    },
+    "frame_envelope_bytes": 25,
+    "prebuild_all_frames": true,
+    "reservation_commit_before_IO": true,
+    "per_frame_outcome": true,
+    "pending_is_unknown": true,
+    "uncertain_blocks_Entry": true,
+    "automatic_replay": false
+  },
+  "adoption": {
+    "source_refs": [
+      "B_source_reader"
+    ],
+    "phases": [
+      {
+        "phase_id": 110102010,
+        "mode": "adopt_completed",
+        "done": 1
+      },
+      {
+        "phase_id": 110102020,
+        "mode": "adopt_completed",
+        "done": 1
+      },
+      {
+        "phase_id": 110102030,
+        "mode": "adopt_pending",
+        "done": 0
+      }
+    ],
+    "legacy_rows_read_only": true,
+    "legacy_notice_references_only": true,
+    "create_no_new_notices": true,
+    "resend_no_ACK_Phase_or_Goals": true,
+    "authorizer_epoch": "freshcurrent epoch; legacyepoch preservedonly inprovenance",
+    "old_done_values_unchanged": true
+  },
+  "transition_contract": {
+    "freeze_armed_set_at_hook_entry": true,
+    "newborn_cannot_complete_same_frame": true,
+    "journal_event_global_transition_max": 1,
+    "guard_uses_same_append_only_version_contract": true,
+    "birth_cause": "activatingparent notice/version, neverchildcompletionjid",
+    "unknown_delivery_refuses_Entry_without_replay": true
+  },
+  "unsupported": {
+    "first_activation_phase_ids": [
+      110102046,
+      110102047,
+      110102050
+    ],
+    "outgoing_phase_ids": [
+      110102046,
+      110102047,
+      110102090
+    ],
+    "outgoing090_is_Demo_end": false,
+    "Target_or_numeric_order_grants_activation": false
+  },
+  "source_refs": {
+    "original_catalog": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/validation/story-asset-reference-native-20261123T1422Z.json",
+      "sha256": "999623a0359506a3274a28810997c4967a2b39b95bd77ef6d5a2c45b2a4e46b4",
+      "role": "original13 phase/goal row evidence; raw rows and addresses excluded from this data",
+      "read_mode": "source_pin"
+    },
+    "goal_rules_v2": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-combined-current-goals-v1/goal_rules_v2.py",
+      "sha256": "910300ae415b4dcd227625437ca784bfa0876617ce85973a03967fcbf19614bb",
+      "role": "original declarative type/condition source for12phases;090 separately catalog/type source",
+      "read_mode": "source_pin"
+    },
+    "typed_decoder": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/preio-cont-20261206T213519729525Z/candidate/c10/fpg/goal_event_codec.py",
+      "sha256": "65351c367adf8097496a6aea7184ec72832faf6a26b3bf97a92c53883641e121",
+      "role": "pure FPG full nestedGoalUpdate decoder, body plus selector; no authority",
+      "read_mode": "source_pin",
+      "lines": [
+        115,
+        146
+      ]
+    },
+    "goal090_typed_source": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/modules/02-character/map-ui-source-v2-20261125/story-next-source/rules.json",
+      "sha256": "f74602ecc1eda68340e31d15d891f384566ddcba8cf7bde06e4fd51321036280",
+      "role": "existing EnterLevel0xbd001837/Base6/level_id mapping",
+      "read_mode": "source_pin"
+    },
+    "wire_story": {
+      "path": "tools/toz_story_codec.py",
+      "sha256": "1c62ae6088234109e9f00b5552ff4ea94665386f106333fc9853bcabcac4d556",
+      "role": "exact30BPhase and38BGoal/fullGoalMap byte builders",
+      "read_mode": "source_pin",
+      "lines": [
+        26,
+        33,
+        41,
+        49,
+        63
+      ]
+    },
+    "wire_transport": {
+      "path": "tools/toz_route_transport.py",
+      "sha256": "83c685da35d57f62bd5ad62398648314807bf9ccd74feec6ae0830e0c0ae9da0",
+      "role": "exact fullGoalMap/Entry equality and Phase->Goals ordering; not old stack install",
+      "read_mode": "source_pin",
+      "lines": [
+        23,
+        42,
+        48,
+        58
+      ]
+    },
+    "wire_frame": {
+      "path": "tools/toz_frame_codec.py",
+      "sha256": "bd42c9140c43f305a156d737b70b2850dbef3286d4f7c38ba47b6da500c40702",
+      "role": "existing general frame format,25B envelope",
+      "read_mode": "source_pin",
+      "lines": [
+        87
+      ]
+    },
+    "policy010_sources": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/map-74b-probe-c116/post-sn040-main-20261203T091029199484Z/investigation-020-040-audit-v5/sources.json",
+      "sha256": "96ec580bf99be8071cd2527bc9037f6aef55ed73e906ec411d38a9528cea6248",
+      "role": "explicit010completed->pending020 provenance",
+      "read_mode": "source_pin"
+    },
+    "policy010_formula": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/preio-cont-20261206T213519729525Z/candidate/family/local_020.py",
+      "sha256": "b2349fbc6bc87e55de5298e8fc5875d5902830e75a02ac5ecd277a616581d357",
+      "role": "existing exact010->020 policy-ref declaration, never imported/executed",
+      "read_mode": "source_pin",
+      "lines": [
+        29,
+        63
+      ]
+    },
+    "policy020_030": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/map-74b-probe-c116/post-sn040-main-20261203T091029199484Z/investigation-020-040-audit-v5/policy.json",
+      "sha256": "43cfd2e330a5244210186ba150e6f7f7f61666f74a94888f97b9c682d5a6ffdb",
+      "role": "explicit020->030->040 local edges and declared policy bytes",
+      "read_mode": "source_pin"
+    },
+    "policy040_045": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-040-045-active-route-v1/route.py",
+      "sha256": "c19781c9aca0cda841ad27ae5cb2a077f6b76441751a481e2489e29fc435b8ce",
+      "role": "defaultOFF historical explicit040->045 policy, declaration/source only",
+      "read_mode": "source_pin",
+      "lines": [
+        78,
+        102,
+        459
+      ]
+    },
+    "policy045_055": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-045-approach-handoff-v1/route.py",
+      "sha256": "ff0584ebd745a2e4a37e83b123b26fe1b83dbc3b1d0177a3f2821e0a7d192827",
+      "role": "defaultOFF historical conditional045->055 policy and exactparent-sent gate, declaration only",
+      "read_mode": "source_pin",
+      "lines": [
+        88,
+        120,
+        202,
+        233,
+        249,
+        479,
+        506
+      ]
+    },
+    "guard_dialogue_source": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-045-approach-handoff-v1/encounter_receipt.py",
+      "sha256": "434d40be44c6aeffc34bd5416efa52d9cf6bd1003cc3a261886a9c2977fb025f",
+      "role": "original two-dialogue predicate/evidence key provenance, never installed",
+      "read_mode": "source_pin",
+      "lines": [
+        19,
+        31,
+        46,
+        48
+      ]
+    },
+    "policy050_055_060": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-050-055-to-090-route-v1/approach_policy.py",
+      "sha256": "b610f350af28bea7621b8c35e83deca6e3ae57bcc2563a34073a9ba11382510d",
+      "role": "source-pinned explicitlocal050/055->060 transformed policy provenance only",
+      "read_mode": "source_pin",
+      "lines": [
+        40,
+        47,
+        50,
+        54
+      ]
+    },
+    "approach_parameters": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-050-055-to-090-route-v1/startup_sources.py",
+      "sha256": "1346fb8feca3c7b73b9a5cada733d261c2ddcecf308b561fde7e690fda7a8b41",
+      "role": "actual distinct050/055 labels and old fixture start choices",
+      "read_mode": "source_pin",
+      "lines": [
+        16,
+        17
+      ]
+    },
+    "approach_authored": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-050-055-to-090-route-v1/authored-entries.json",
+      "sha256": "24a524099016d77c6864e88cf6786eb942af0b8733ca837493acd9554a7009b2",
+      "role": "original050/055 goal and phase rows;Target is corroboration, not soleNext source",
+      "read_mode": "source_pin"
+    },
+    "policy060_070": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-060-to-090-route-v1/cutscene_policy.py",
+      "sha256": "da0ec2bc9a70fa311647aab578311180f1382f3e2845410f8dc15d1a0c4d7b1f",
+      "role": "exact historical local060->070 source transformations, not executed",
+      "read_mode": "source_pin",
+      "lines": [
+        29,
+        32,
+        35,
+        39
+      ]
+    },
+    "policy070_080": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-070-to-090-route-v1/phase080_policy.py",
+      "sha256": "e4749d5721ee401e9321d2d0cbbbdf7ad8f6eac729c0710b3c8fe23e73f23848",
+      "role": "historical explicitlocal070->080 policy formula and parentreceipt requirements",
+      "read_mode": "source_pin",
+      "lines": [
+        11,
+        12,
+        37,
+        104
+      ]
+    },
+    "late_authored": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-070-to-090-route-v1/authored-070-080.json",
+      "sha256": "bf4cbdaed30eb6c86873867b6805d26e761dc05c06305e9d5a7f0ac6a1e2697a",
+      "role": "original source rows shared by later exactlocal policies",
+      "read_mode": "source_pin"
+    },
+    "policy080_090": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-090-completed-080-policy-v1/local_phase.py",
+      "sha256": "444737b627d836e3e030f5d7ef3fce459b74cb66f6ea7d74984de91673ec8d96",
+      "role": "historical explicitlocal080->090 policy formula, not automaticoriginalNext",
+      "read_mode": "source_pin",
+      "lines": [
+        11,
+        12,
+        38,
+        109
+      ]
+    },
+    "story02_graph": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-sn040-reused-arrival-v1/story-source-graph-with-actors.json",
+      "sha256": "332070e0e8ba69114ce274afcab231bea0bf2485c7d255ce2e1d113aa6638738",
+      "role": "actual sevenAcquire node graph; not current execution or automaticNext",
+      "read_mode": "provenance_only"
+    },
+    "phase_schema": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-090-original-registry-v1/project_story_rows.py",
+      "sha256": "e41725020997b30129b2ca7c21e7e41c27fda2c5bd03a21584eb859065c9b0f1",
+      "role": "PHASE schema noPrevious/Next; GOAL schema noAcquire; no runtime import",
+      "read_mode": "provenance_only",
+      "lines": [
+        129,
+        136,
+        144
+      ]
+    },
+    "old_Main045guard": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-055-to-090-composition-v1/verify_main.py",
+      "sha256": "0037a710931efb99ad2f1fe0e87642687f51b6385ec79457565b6846ca3bc8df",
+      "role": "old originalMain peer emitsFD010 then bothdialogues; offline synthetic, notnative",
+      "read_mode": "provenance_only",
+      "lines": [
+        104,
+        109
+      ]
+    },
+    "old_Main66_result": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-055-to-090-composition-v1/copy66-main-public.json",
+      "sha256": "3c0b0a240de7736fd2acf0a0e0f7f9aef533de2a4d5013717cace636a9a4056b",
+      "role": "old completeMain branch/Town/Position/Exit result, noseededRuinsPhase",
+      "read_mode": "provenance_only"
+    },
+    "old_Main66_closed": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/entry-chain-dispatch-20261201T155629Z/root/ruins-055-to-090-composition-v1/copy66-closed-readback.json",
+      "sha256": "b3d87b01c9b72c54fb33eeb7a85759796b2013a90a882fad6cbb568562f68e0b",
+      "role": "old paired closedreadback receipts/Town/position/close",
+      "read_mode": "provenance_only"
+    },
+    "B_source_reader": {
+      "path": "artifacts/reverse-cases/CASE-20261122-01/analysis/blue-continuation-20261207T105534Z/task_birth.py",
+      "sha256": "296b86eaf3f882852b56901b85b12657804d142f60e42f91c32d04eea5227d58",
+      "role": "frozen actuallegacy source020/closed020/ACT030 andsent provenance readers",
+      "read_mode": "source_pin",
+      "lines": [
+        680,
+        686,
+        690,
+        803,
+        907,
+        926
+      ]
+    }
+  }
+}

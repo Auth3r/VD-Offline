@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.env
+saves/
+artifacts/
+dispatch/
+*.sqlite3
+*.sqlite3-*
+*.log
+*.jsonl
+*.bak*

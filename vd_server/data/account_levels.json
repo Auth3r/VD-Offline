@@ -1,0 +1,198 @@
+[
+  {
+    "level": 1,
+    "exp_item_id": 50101001,
+    "require_exp": 0,
+    "add_stats": {}
+  },
+  {
+    "level": 2,
+    "exp_item_id": 50101001,
+    "require_exp": 1000,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 3,
+    "exp_item_id": 50101001,
+    "require_exp": 2075,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 4,
+    "exp_item_id": 50101001,
+    "require_exp": 3230,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 5,
+    "exp_item_id": 50101001,
+    "require_exp": 4471,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 6,
+    "exp_item_id": 50101001,
+    "require_exp": 5805,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 7,
+    "exp_item_id": 50101001,
+    "require_exp": 7239,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 8,
+    "exp_item_id": 50101001,
+    "require_exp": 8780,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 9,
+    "exp_item_id": 50101001,
+    "require_exp": 10436,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 10,
+    "exp_item_id": 50101001,
+    "require_exp": 12216,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 11,
+    "exp_item_id": 50101001,
+    "require_exp": 14129,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 12,
+    "exp_item_id": 50101001,
+    "require_exp": 16185,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 13,
+    "exp_item_id": 50101001,
+    "require_exp": 18395,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 14,
+    "exp_item_id": 50101001,
+    "require_exp": 20770,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 15,
+    "exp_item_id": 50101001,
+    "require_exp": 23323,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 16,
+    "exp_item_id": 50101001,
+    "require_exp": 26067,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 17,
+    "exp_item_id": 50101001,
+    "require_exp": 29016,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 18,
+    "exp_item_id": 50101001,
+    "require_exp": 32186,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 19,
+    "exp_item_id": 50101001,
+    "require_exp": 35593,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  },
+  {
+    "level": 20,
+    "exp_item_id": 50101001,
+    "require_exp": 39255,
+    "add_stats": {
+      "1": 2,
+      "2": 2,
+      "10": 18
+    }
+  }
+]

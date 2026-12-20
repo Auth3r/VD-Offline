@@ -1,0 +1,303 @@
+{
+  "run_elapsed_ms": 15800.5175,
+  "sql_total": 17278,
+  "three_notice_windows": [
+    {
+      "phase_id": 110102040,
+      "request_to_third_full_frame_ms": 882.7265
+    },
+    {
+      "phase_id": 110102055,
+      "request_to_third_full_frame_ms": 1051.1285
+    },
+    {
+      "phase_id": 110102060,
+      "request_to_third_full_frame_ms": 1069.2583
+    },
+    {
+      "phase_id": 110102070,
+      "request_to_third_full_frame_ms": 1088.2617
+    },
+    {
+      "phase_id": 110102080,
+      "request_to_third_full_frame_ms": 1206.1188
+    }
+  ],
+  "sessions": [
+    {
+      "stage": 0,
+      "events": [
+        {
+          "event": "Entry",
+          "response_bytes": 1487,
+          "response_sha256": "92d6638d359cd8606b0725659f876e102a907ebc6f22059d1636586091663467"
+        },
+        {
+          "event": "Level",
+          "response_bytes": 54,
+          "response_sha256": "672abb41a371a9a0900c23fff20bb7f54744e41f9f4d50fbcf91ede1252758db"
+        },
+        {
+          "event": "CurrentConnectionEnterLevel_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102040_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102040_complete",
+          "response_bytes": 665,
+          "response_sha256": "db3b129c2b309315110c0c40053ad11c50c0b421b8c4c3d9a36b9f2f7ff46fbe"
+        },
+        {
+          "event": "110102045_phase",
+          "response_bytes": 30,
+          "response_sha256": "01722c07ea96fe18f05e82c40cc091b5804e96e9e1ac654bb839729c91b73057"
+        },
+        {
+          "event": "110102045_goals",
+          "response_bytes": 703,
+          "response_sha256": "797cc981a9b8c9fd02a4febe166cd65a122f6abd0d16eccfbb9ad824f3413a87"
+        },
+        {
+          "event": "110102045_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102045_complete",
+          "response_bytes": 703,
+          "response_sha256": "1167f52a7ac885280e4bb11c6c9a160981b5ce65a6af82455e23152e0e22b341"
+        },
+        {
+          "event": "GuardFirst_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "Position",
+          "response_bytes": 9,
+          "response_sha256": "4575d172a33e14d5cd2aa74ba211976603be6e34602539f4f7b13832bf1fe7a2"
+        },
+        {
+          "event": "ClientState",
+          "response_bytes": 18,
+          "response_sha256": "a96f5b9f509d6b7738bc8ea40ebbc93692c1fd3c6edb927084dccefde1ce8add"
+        }
+      ]
+    },
+    {
+      "stage": 1,
+      "events": [
+        {
+          "event": "Entry",
+          "response_bytes": 1525,
+          "response_sha256": "4f8475b750d5f33a3d2b7625648f3250239eef35f73d466155bfc855711f0ca6"
+        },
+        {
+          "event": "Level",
+          "response_bytes": 54,
+          "response_sha256": "672abb41a371a9a0900c23fff20bb7f54744e41f9f4d50fbcf91ede1252758db"
+        },
+        {
+          "event": "CurrentConnectionEnterLevel_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "GuardSecond_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102055_phase",
+          "response_bytes": 30,
+          "response_sha256": "09982e012b0944b5e041d9b7ff03c447034654ba0d00a159bc16989c9b2baa3d"
+        },
+        {
+          "event": "110102055_goals",
+          "response_bytes": 741,
+          "response_sha256": "bc85e3e0a50c37c06b7c91841d79e18037e42284bb8f06a157471547dcc1d0cc"
+        },
+        {
+          "event": "110102055_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102055_complete",
+          "response_bytes": 741,
+          "response_sha256": "5041a998bba6dcc90a095a8d95be10a774922e5739e903ee99d45fa495b95ed4"
+        },
+        {
+          "event": "110102060_phase",
+          "response_bytes": 30,
+          "response_sha256": "09da1924031cd405882a9345b41f3f39bf625fd2027a1d480f5fb7ad95a62f8c"
+        },
+        {
+          "event": "110102060_goals",
+          "response_bytes": 779,
+          "response_sha256": "3999a6fd740380dbee2575349258b96fc346f3c084a766286a4e99b5d129cf67"
+        },
+        {
+          "event": "110102060_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102060_complete",
+          "response_bytes": 779,
+          "response_sha256": "188ff9ba30cda20b82d0eb527406d1b06abd48cf5bd628ace2c36b7a13bfca1e"
+        },
+        {
+          "event": "110102070_phase",
+          "response_bytes": 30,
+          "response_sha256": "f6b1b47df97d211a14159ab4062cede7a6ec7584fe97f3f07044249581da529b"
+        },
+        {
+          "event": "110102070_goals",
+          "response_bytes": 817,
+          "response_sha256": "2d25fa0a98dd3d6519af889c9bf93968e32a5722c4367f9233ca37b9bb0204af"
+        },
+        {
+          "event": "110102070_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102070_complete",
+          "response_bytes": 817,
+          "response_sha256": "b21cdeba5b549b553e90aa3fbf2684b3a6f7afd00d59a06d2515cd988c8b4114"
+        },
+        {
+          "event": "110102080_phase",
+          "response_bytes": 30,
+          "response_sha256": "1e7c074aa954f64f00ca6af2ce108aad649e10fbc3bba4d4c1ece9dbbf60856a"
+        },
+        {
+          "event": "110102080_goals",
+          "response_bytes": 855,
+          "response_sha256": "af654546edaf816b0fd879f45bd9b9e452f3ed63f04701bf273679940d91f934"
+        },
+        {
+          "event": "RepeatBoss_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102080_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102080_complete",
+          "response_bytes": 855,
+          "response_sha256": "bf6f159a8ec9425aef48fbbbf761d3cfd3275f6f49193a8edd2a88949f0d9943"
+        },
+        {
+          "event": "110102090_phase",
+          "response_bytes": 30,
+          "response_sha256": "5a2e68404d0f5f7bd7637dc6059fdb6dba6411df0b3e10b105345fbefdb7f5e2"
+        },
+        {
+          "event": "110102090_goals",
+          "response_bytes": 893,
+          "response_sha256": "c1d05d53a01f599fbc64a51d909d61d550f86c97256385d786de448780196b5e"
+        },
+        {
+          "event": "Position",
+          "response_bytes": 9,
+          "response_sha256": "4575d172a33e14d5cd2aa74ba211976603be6e34602539f4f7b13832bf1fe7a2"
+        },
+        {
+          "event": "TownMap",
+          "response_bytes": 47,
+          "response_sha256": "2f4dfab4fa18afe0c1bd75524dae64725f4db49898d75c6496b64f00761218b6"
+        },
+        {
+          "event": "TownLevel",
+          "response_bytes": 72,
+          "response_sha256": "454fafb7bbd74e34bf78427854383fd4ea1735efe4c08161e25f2549b2152cfb"
+        }
+      ]
+    },
+    {
+      "stage": 2,
+      "events": [
+        {
+          "event": "Entry",
+          "response_bytes": 1715,
+          "response_sha256": "c8beae25461446ce5368570cafeb3efd0026e59569db023ea2e8045152aefd52"
+        },
+        {
+          "event": "Level",
+          "response_bytes": 72,
+          "response_sha256": "454fafb7bbd74e34bf78427854383fd4ea1735efe4c08161e25f2549b2152cfb"
+        },
+        {
+          "event": "CurrentConnectionTownArrival_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "110102090_complete",
+          "response_bytes": 893,
+          "response_sha256": "56fde87d6db151e62b5e95a518c900b67ffe7008debf4ce0d59979e43bd4859f"
+        },
+        {
+          "event": "Complete110102",
+          "response_bytes": 30,
+          "response_sha256": "81907457b2e3bc00cbdded671ccd3f598cf86e0aa895f2506a9878ffdc6dc595"
+        },
+        {
+          "event": "Open110103010",
+          "response_bytes": 35,
+          "response_sha256": "faa92cd7abd9541a73066d88572e96605d4810cd43ae8fee5bab02c946a0b3bb"
+        },
+        {
+          "event": "Position",
+          "response_bytes": 9,
+          "response_sha256": "4575d172a33e14d5cd2aa74ba211976603be6e34602539f4f7b13832bf1fe7a2"
+        },
+        {
+          "event": "ClientState",
+          "response_bytes": 18,
+          "response_sha256": "a96f5b9f509d6b7738bc8ea40ebbc93692c1fd3c6edb927084dccefde1ce8add"
+        }
+      ]
+    },
+    {
+      "stage": 3,
+      "events": [
+        {
+          "event": "Entry",
+          "response_bytes": 1778,
+          "response_sha256": "cdaf96276864ecea9f1b667946eab6de0a35e88a9ff9a4296bb0b95dc9bae988"
+        },
+        {
+          "event": "Level",
+          "response_bytes": 49,
+          "response_sha256": "8360839e337491dea9dd7a8758a3cc3f3ec284740333028b18349e8ebc537b3b"
+        },
+        {
+          "event": "CurrentConnectionTownArrival_ACK",
+          "response_bytes": 9,
+          "response_sha256": "9710c400bfcda017d0e94f42d68fa4933880d53c26bdc89815a5174ada4c3c8c"
+        },
+        {
+          "event": "Position",
+          "response_bytes": 9,
+          "response_sha256": "4575d172a33e14d5cd2aa74ba211976603be6e34602539f4f7b13832bf1fe7a2"
+        },
+        {
+          "event": "ClientState",
+          "response_bytes": 18,
+          "response_sha256": "a96f5b9f509d6b7738bc8ea40ebbc93692c1fd3c6edb927084dccefde1ce8add"
+        }
+      ]
+    }
+  ]
+}

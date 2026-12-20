@@ -1,0 +1,3464 @@
+{
+  "StoryLineData": {
+    "110101": {
+      "ID": 110101,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110101",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 0,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Main_C1EP1_01.StoryLine_Main_C1EP1_01",
+      "StartPhase_ID": 110101010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110102": {
+      "ID": 110102,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110102",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110101150,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Main_C1EP1_02.StoryLine_Main_C1EP1_02",
+      "StartPhase_ID": 110102010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110103": {
+      "ID": 110103,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110103",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110102090,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Main_C1EP1_03.StoryLine_Main_C1EP1_03",
+      "StartPhase_ID": 110103010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110104": {
+      "ID": 110104,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110104",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110103090,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Main_C1EP1_04.StoryLine_Main_C1EP1_04",
+      "StartPhase_ID": 110104010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110105": {
+      "ID": 110105,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110105",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110104080,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Main_C1EP1_05.StoryLine_Main_C1EP1_05",
+      "StartPhase_ID": 110105010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110106": {
+      "ID": 110106,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110106",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110105090,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Main_C1EP1_06.StoryLine_Main_C1EP1_06",
+      "StartPhase_ID": 110106010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110107": {
+      "ID": 110107,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110107",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110106100,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Main_C1EP1_07.StoryLine_Main_C1EP1_07",
+      "StartPhase_ID": 110107010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110108": {
+      "ID": 110108,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110108",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110107070,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Sub_08.StoryLine_Sub_08",
+      "StartPhase_ID": 110108010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110109": {
+      "ID": 110109,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110109",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110108030,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Sub_09.StoryLine_Sub_09",
+      "StartPhase_ID": 110109010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110110": {
+      "ID": 110110,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110110",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110109020,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Sub_10.StoryLine_Sub_10",
+      "StartPhase_ID": 110110010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110111": {
+      "ID": 110111,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110111",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110110040,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Sub_11.StoryLine_Sub_11",
+      "StartPhase_ID": 110111010,
+      "StoryLineReward_ID": 1000001
+    },
+    "110112": {
+      "ID": 110112,
+      "StoryLineTitle_Name": "StoryLineData_StoryLineTitle_Name_110112",
+      "CategoryType": 1,
+      "PreviousPhase_OptionID": 110111140,
+      "Acquire_Command": 0,
+      "Acquire_Arg1": "",
+      "Acquire_Arg2": "",
+      "StoryLineAsset_Path": "/Game/VindictusRoot/Settings/StoryLine/StoryLine_Sub_12.StoryLine_Sub_12",
+      "StartPhase_ID": 110112010,
+      "StoryLineReward_ID": 1000001
+    }
+  },
+  "StoryLinePhaseData": {
+    "110101010": {
+      "ID": 110101010,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101010",
+      "Goal1_ID": 1101010101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101010",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101020": {
+      "ID": 110101020,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101020",
+      "Goal1_ID": 1101010201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101020",
+      "Complete_Procedure": "Complete_110101020",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101030": {
+      "ID": 110101030,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101030",
+      "Goal1_ID": 1101010301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101030",
+      "Complete_Procedure": "Complete_110101030",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101040": {
+      "ID": 110101040,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101040",
+      "Goal1_ID": 1101010401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101040",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101050": {
+      "ID": 110101050,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101050",
+      "Goal1_ID": 1101010501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101050",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101060": {
+      "ID": 110101060,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101060",
+      "Goal1_ID": 1101010601,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101060",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101065": {
+      "ID": 110101065,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101100,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101010651,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101065",
+      "Complete_Procedure": "Complete_110101065",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101070": {
+      "ID": 110101070,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101100,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101070",
+      "Goal1_ID": 1101010701,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101070",
+      "Complete_Procedure": "Complete_110101070",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101080": {
+      "ID": 110101080,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101100,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101080",
+      "Goal1_ID": 1101010801,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101080",
+      "Complete_Procedure": "Complete_110101080",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101085": {
+      "ID": 110101085,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101100,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101010851,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101085",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101090": {
+      "ID": 110101090,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101100,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101090",
+      "Goal1_ID": 1101010901,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101090",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101100": {
+      "ID": 110101100,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101100",
+      "Goal1_ID": 1101011001,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101100",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101110": {
+      "ID": 110101110,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101120,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101110",
+      "Goal1_ID": 1101011101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101110",
+      "Complete_Procedure": "Complete_110101110",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101120": {
+      "ID": 110101120,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101120",
+      "Goal1_ID": 1101011201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101120",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 1101011200
+    },
+    "110101130": {
+      "ID": 110101130,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101150,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101130",
+      "Goal1_ID": 1101011301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101130",
+      "Complete_Procedure": "Complete_110101130",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110101140": {
+      "ID": 110101140,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 110101150,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101140",
+      "Goal1_ID": 1101011401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101140",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 1101011400
+    },
+    "110101150": {
+      "ID": 110101150,
+      "StoryLine_ID": 110101,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110101150",
+      "Goal1_ID": 1101011501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110101150",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102010": {
+      "ID": 110102010,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 110102046,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102010",
+      "Goal1_ID": 1101020101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110102010",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102020": {
+      "ID": 110102020,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 110102046,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102020",
+      "Goal1_ID": 1101020201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110102020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102030": {
+      "ID": 110102030,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 110102046,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102030",
+      "Goal1_ID": 1101020301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110102030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102040": {
+      "ID": 110102040,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 110102046,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102040",
+      "Goal1_ID": 1101020401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110102040",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102045": {
+      "ID": 110102045,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 110102046,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102050",
+      "Goal1_ID": 1101020451,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102046": {
+      "ID": 110102046,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102050",
+      "Goal1_ID": 1101020461,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102047": {
+      "ID": 110102047,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102050",
+      "Goal1_ID": 1101020471,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102050": {
+      "ID": 110102050,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 110102060,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102050",
+      "Goal1_ID": 1101020501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102055": {
+      "ID": 110102055,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 110102060,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102055",
+      "Goal1_ID": 1101020551,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110102055",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102060": {
+      "ID": 110102060,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102060",
+      "Goal1_ID": 1101020601,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110102060",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102070": {
+      "ID": 110102070,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102070",
+      "Goal1_ID": 1101020701,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102080": {
+      "ID": 110102080,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102080",
+      "Goal1_ID": 1101020801,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110102080",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110102090": {
+      "ID": 110102090,
+      "StoryLine_ID": 110102,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110102090",
+      "Goal1_ID": 1101020901,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110102090",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103010": {
+      "ID": 110103010,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 110103015,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103010",
+      "Goal1_ID": 1101030101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103010",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103012": {
+      "ID": 110103012,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103010",
+      "Goal1_ID": 1101030121,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103012",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103014": {
+      "ID": 110103014,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 110103015,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101030141,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103014",
+      "Complete_Procedure": "Complete_110103014",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103015": {
+      "ID": 110103015,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103010",
+      "Goal1_ID": 1101030151,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103015",
+      "Complete_Procedure": "Complete_110103015",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103020": {
+      "ID": 110103020,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 110103050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103020",
+      "Goal1_ID": 1101030201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103025": {
+      "ID": 110103025,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 110103050,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101030251,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103025",
+      "Complete_Procedure": "Complete_110103025",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103030": {
+      "ID": 110103030,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 110103050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103030",
+      "Goal1_ID": 1101030301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103040": {
+      "ID": 110103040,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 110103050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103040",
+      "Goal1_ID": 1101030401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103040",
+      "Complete_Procedure": "Complete_110103040",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103045": {
+      "ID": 110103045,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 110103050,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101030451,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103045",
+      "Complete_Procedure": "Complete_110103045",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103050": {
+      "ID": 110103050,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103050",
+      "Goal1_ID": 1101030501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103050",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103060": {
+      "ID": 110103060,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103060",
+      "Goal1_ID": 1101030601,
+      "Goal2_OptionID": 1101030602,
+      "Acquire_Procedure": "Acquire_110103060",
+      "Complete_Procedure": "Complete_110103060",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103070": {
+      "ID": 110103070,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 110103080,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103070",
+      "Goal1_ID": 1101030701,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103070",
+      "Complete_Procedure": "Complete_110103070",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103080": {
+      "ID": 110103080,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103080",
+      "Goal1_ID": 1101030801,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110103080",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110103090": {
+      "ID": 110103090,
+      "StoryLine_ID": 110103,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110103090",
+      "Goal1_ID": 1101030901,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110104010": {
+      "ID": 110104010,
+      "StoryLine_ID": 110104,
+      "TargetPhase_OptionID": 110104020,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110104010",
+      "Goal1_ID": 1101040101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110104020": {
+      "ID": 110104020,
+      "StoryLine_ID": 110104,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110104020",
+      "Goal1_ID": 1101040201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110104020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 1101040200
+    },
+    "110104030": {
+      "ID": 110104030,
+      "StoryLine_ID": 110104,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110104030",
+      "Goal1_ID": 1101040301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110104030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110104040": {
+      "ID": 110104040,
+      "StoryLine_ID": 110104,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110104040",
+      "Goal1_ID": 1101040401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110104050": {
+      "ID": 110104050,
+      "StoryLine_ID": 110104,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110104050",
+      "Goal1_ID": 1101040501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "Complete_110104050",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110104070": {
+      "ID": 110104070,
+      "StoryLine_ID": 110104,
+      "TargetPhase_OptionID": 110104080,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110104070",
+      "Goal1_ID": 1101040701,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "Complete_110104070",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110104075": {
+      "ID": 110104075,
+      "StoryLine_ID": 110104,
+      "TargetPhase_OptionID": 110104080,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110104075",
+      "Goal1_ID": 1101040751,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110104075",
+      "Complete_Procedure": "Complete_110104075",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110104080": {
+      "ID": 110104080,
+      "StoryLine_ID": 110104,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110104075",
+      "Goal1_ID": 1101040801,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110104080",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105010": {
+      "ID": 110105010,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105030,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105010",
+      "Goal1_ID": 1101050101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105010",
+      "Complete_Procedure": "Complete_110105010",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105015": {
+      "ID": 110105015,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105030,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101050151,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105015",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105020": {
+      "ID": 110105020,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105030,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105020",
+      "Goal1_ID": 1101050201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105030": {
+      "ID": 110105030,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105030",
+      "Goal1_ID": 1101050301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105035": {
+      "ID": 110105035,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105080,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105035",
+      "Goal1_ID": 1101050351,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105035",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 1000005
+    },
+    "110105037": {
+      "ID": 110105037,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105080,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101050371,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105037",
+      "Complete_Procedure": "Complete_110105037",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105040": {
+      "ID": 110105040,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105080,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105040",
+      "Goal1_ID": 1101050401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105040",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105050": {
+      "ID": 110105050,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105080,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105050",
+      "Goal1_ID": 1101050501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105050",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105060": {
+      "ID": 110105060,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105080,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105060",
+      "Goal1_ID": 1101050601,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105060",
+      "Complete_Procedure": "Complete_110105060",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105070": {
+      "ID": 110105070,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 110105080,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105070",
+      "Goal1_ID": 1101050701,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105070",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105080": {
+      "ID": 110105080,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105080",
+      "Goal1_ID": 1101050801,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110105080",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110105090": {
+      "ID": 110105090,
+      "StoryLine_ID": 110105,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110105090",
+      "Goal1_ID": 1101050901,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106010": {
+      "ID": 110106010,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106010",
+      "Goal1_ID": 1101060101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106010",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106020": {
+      "ID": 110106020,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106020",
+      "Goal1_ID": 1101060201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106020",
+      "Complete_Procedure": "Complete_110106020",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106030": {
+      "ID": 110106030,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106030",
+      "Goal1_ID": 1101060301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106040": {
+      "ID": 110106040,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106050,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106040",
+      "Goal1_ID": 1101060401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106040",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106050": {
+      "ID": 110106050,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106050",
+      "Goal1_ID": 1101060501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106055": {
+      "ID": 110106055,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106065,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106055",
+      "Goal1_ID": 1101060551,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106055",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106056": {
+      "ID": 110106056,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106065,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106056",
+      "Goal1_ID": 1101060561,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106056",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106057": {
+      "ID": 110106057,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106065,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106057",
+      "Goal1_ID": 1101060571,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106057",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106060": {
+      "ID": 110106060,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106065,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106060",
+      "Goal1_ID": 1101060601,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106060",
+      "Complete_Procedure": "Complete_110106060",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106065": {
+      "ID": 110106065,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106065",
+      "Goal1_ID": 1101060651,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106065",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106070": {
+      "ID": 110106070,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106070",
+      "Goal1_ID": 1101060701,
+      "Goal2_OptionID": 1101060702,
+      "Acquire_Procedure": "Acquire_110106070",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106080": {
+      "ID": 110106080,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106095,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106080",
+      "Goal1_ID": 1101060801,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106090": {
+      "ID": 110106090,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 110106095,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106090",
+      "Goal1_ID": 1101060901,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106090",
+      "Complete_Procedure": "Complete_110106090",
+      "StoryLinePhaseReward_OptionID": 1101060900
+    },
+    "110106095": {
+      "ID": 110106095,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106090",
+      "Goal1_ID": 1101060951,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110106095",
+      "Complete_Procedure": "Complete_110106095",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110106100": {
+      "ID": 110106100,
+      "StoryLine_ID": 110106,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110106100",
+      "Goal1_ID": 1101061001,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "None",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110107010": {
+      "ID": 110107010,
+      "StoryLine_ID": 110107,
+      "TargetPhase_OptionID": 110107015,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101070101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110107010",
+      "Complete_Procedure": "Complete_110107010",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110107015": {
+      "ID": 110107015,
+      "StoryLine_ID": 110107,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110107010",
+      "Goal1_ID": 1101070151,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110107015",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110107020": {
+      "ID": 110107020,
+      "StoryLine_ID": 110107,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110107020",
+      "Goal1_ID": 1101070201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110107020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110107030": {
+      "ID": 110107030,
+      "StoryLine_ID": 110107,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110107030",
+      "Goal1_ID": 1101070301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110107030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110107040": {
+      "ID": 110107040,
+      "StoryLine_ID": 110107,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110107040",
+      "Goal1_ID": 1101070401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110107040",
+      "Complete_Procedure": "Complete_110107040",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110107050": {
+      "ID": 110107050,
+      "StoryLine_ID": 110107,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110107050",
+      "Goal1_ID": 1101070501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110107050",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110107060": {
+      "ID": 110107060,
+      "StoryLine_ID": 110107,
+      "TargetPhase_OptionID": 110107070,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110107060",
+      "Goal1_ID": 1101070601,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110107060",
+      "Complete_Procedure": "Complete_110107060",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110107070": {
+      "ID": 110107070,
+      "StoryLine_ID": 110107,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110107060",
+      "Goal1_ID": 1101070701,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110107070",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110108010": {
+      "ID": 110108010,
+      "StoryLine_ID": 110108,
+      "TargetPhase_OptionID": 110108015,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101080101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110108010",
+      "Complete_Procedure": "Complete_110108010",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110108015": {
+      "ID": 110108015,
+      "StoryLine_ID": 110108,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110108010",
+      "Goal1_ID": 1101080151,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110108015",
+      "Complete_Procedure": "Complete_110108015",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110108017": {
+      "ID": 110108017,
+      "StoryLine_ID": 110108,
+      "TargetPhase_OptionID": 110108020,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101080171,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110108017",
+      "Complete_Procedure": "Complete_110108017",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110108020": {
+      "ID": 110108020,
+      "StoryLine_ID": 110108,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110108020",
+      "Goal1_ID": 1101080201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110108020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110108030": {
+      "ID": 110108030,
+      "StoryLine_ID": 110108,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110108030",
+      "Goal1_ID": 1101080301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110108030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110109010": {
+      "ID": 110109010,
+      "StoryLine_ID": 110109,
+      "TargetPhase_OptionID": 110109015,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110109010",
+      "Goal1_ID": 1101090101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110109010",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110109015": {
+      "ID": 110109015,
+      "StoryLine_ID": 110109,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110109015",
+      "Goal1_ID": 1101090151,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110109015",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110109020": {
+      "ID": 110109020,
+      "StoryLine_ID": 110109,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110109020",
+      "Goal1_ID": 1101090201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110109020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110110010": {
+      "ID": 110110010,
+      "StoryLine_ID": 110110,
+      "TargetPhase_OptionID": 110110020,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101100101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110110010",
+      "Complete_Procedure": "Complete_110110010",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110110015": {
+      "ID": 110110015,
+      "StoryLine_ID": 110110,
+      "TargetPhase_OptionID": 110110020,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110110010",
+      "Goal1_ID": 1101100151,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110110015",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110110020": {
+      "ID": 110110020,
+      "StoryLine_ID": 110110,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110110020",
+      "Goal1_ID": 1101100201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110110020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110110025": {
+      "ID": 110110025,
+      "StoryLine_ID": 110110,
+      "TargetPhase_OptionID": 110110040,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101100251,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110110025",
+      "Complete_Procedure": "Complete_110110025",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110110030": {
+      "ID": 110110030,
+      "StoryLine_ID": 110110,
+      "TargetPhase_OptionID": 110110040,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110110030",
+      "Goal1_ID": 1101100301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110110030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110110040": {
+      "ID": 110110040,
+      "StoryLine_ID": 110110,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110110040",
+      "Goal1_ID": 1101100401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110110040",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111010": {
+      "ID": 110111010,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111010",
+      "Goal1_ID": 1101110101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111010",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111020": {
+      "ID": 110111020,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111020",
+      "Goal1_ID": 1101110201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111030": {
+      "ID": 110111030,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111030",
+      "Goal1_ID": 1101110301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111030",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111040": {
+      "ID": 110111040,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111040",
+      "Goal1_ID": 1101110401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111040",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111050": {
+      "ID": 110111050,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111050",
+      "Goal1_ID": 1101110501,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111050",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111060": {
+      "ID": 110111060,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111060",
+      "Goal1_ID": 1101110601,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111060",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111070": {
+      "ID": 110111070,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111070",
+      "Goal1_ID": 1101110701,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111070",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111080": {
+      "ID": 110111080,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111080",
+      "Goal1_ID": 1101110801,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111080",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111090": {
+      "ID": 110111090,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111090",
+      "Goal1_ID": 1101110901,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111090",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111100": {
+      "ID": 110111100,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111100",
+      "Goal1_ID": 1101111001,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111100",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111110": {
+      "ID": 110111110,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111110",
+      "Goal1_ID": 1101111101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111110",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111120": {
+      "ID": 110111120,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111120",
+      "Goal1_ID": 1101111201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111120",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111130": {
+      "ID": 110111130,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111130",
+      "Goal1_ID": 1101111301,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111130",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110111140": {
+      "ID": 110111140,
+      "StoryLine_ID": 110111,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110111140",
+      "Goal1_ID": 1101111401,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110111140",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110112010": {
+      "ID": 110112010,
+      "StoryLine_ID": 110112,
+      "TargetPhase_OptionID": 110112015,
+      "Phase_Desc": "",
+      "Goal1_ID": 1101120101,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110112010",
+      "Complete_Procedure": "Complete_110112010",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110112015": {
+      "ID": 110112015,
+      "StoryLine_ID": 110112,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110112010",
+      "Goal1_ID": 1101120151,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110112015",
+      "Complete_Procedure": "Complete_110112015",
+      "StoryLinePhaseReward_OptionID": 0
+    },
+    "110112020": {
+      "ID": 110112020,
+      "StoryLine_ID": 110112,
+      "TargetPhase_OptionID": 0,
+      "Phase_Desc": "StoryLinePhaseData_Phase_Desc_110112020",
+      "Goal1_ID": 1101120201,
+      "Goal2_OptionID": 0,
+      "Acquire_Procedure": "Acquire_110112020",
+      "Complete_Procedure": "None",
+      "StoryLinePhaseReward_OptionID": 0
+    }
+  },
+  "StoryLineGoalData": {
+    "1101010101": {
+      "ID": 1101010101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010101",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN010_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101010_Ti"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010201": {
+      "ID": 1101010201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010201",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101104",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101010_Ti"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010301": {
+      "ID": 1101010301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010301",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101105",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010401": {
+      "ID": 1101010401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010401",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101107",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101010_Swordwind1"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010501": {
+      "ID": 1101010501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010501",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN020_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010601": {
+      "ID": 1101010601,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010601",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101109",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101060_Ceara"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010651": {
+      "ID": 1101010651,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Inn",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Inn"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010701": {
+      "ID": 1101010701,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010701",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101111",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101070_Ti"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010801": {
+      "ID": 1101010801,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010801",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101112",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101080_Ti"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010851": {
+      "ID": 1101010851,
+      "Goal_Desc": "",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101113",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101070_Ernmass"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101010901": {
+      "ID": 1101010901,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101010901",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101801",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Clodagh"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101011001": {
+      "ID": 1101011001,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101011001",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN030_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_C1EP1_01_08"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101011101": {
+      "ID": 1101011101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101011101",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_C1EP1_01_07",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101110_Aidan"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101011201": {
+      "ID": 1101011201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101011201",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101117",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101120_Aidan"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101011301": {
+      "ID": 1101011301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101011301",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101119",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101130_Marrec"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101011401": {
+      "ID": 1101011401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101011401",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101120",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110101140_Ceara"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101011501": {
+      "ID": 1101011501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101011501",
+      "Goal_Command": 6,
+      "Goal_Arg1": "1001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_IndicatorTarget_Mainmap"
+      ],
+      "MapTarget": [
+        "PlayerStart_Northruin01"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101020101": {
+      "ID": 1101020101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020101",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN040_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "VinEventTriggerVolume_C1EP1_SN040"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020201": {
+      "ID": 1101020201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020201",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101122",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_36"
+      ],
+      "MapTarget": [
+        "ETV_Northruin_SL_MapTarget_1"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020301": {
+      "ID": 1101020301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020301",
+      "Goal_Command": 8,
+      "Goal_Arg1": "Campsite_Northruin01",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_36"
+      ],
+      "MapTarget": [
+        "ETV_Northruin_SL_MapTarget_1"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101020401": {
+      "ID": 1101020401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020401",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101123",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_36"
+      ],
+      "MapTarget": [
+        "ETV_Northruin_SL_MapTarget_1"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020451": {
+      "ID": 1101020451,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020501",
+      "Goal_Command": 7,
+      "Goal_Arg1": "VinEventTriggerVolume_C1EP1_SN000_FD010",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_IndicatorTarget_2"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020461": {
+      "ID": 1101020461,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020501",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Northruin_SL_C1EP1_22",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_IndicatorTarget_3"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020471": {
+      "ID": 1101020471,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020471",
+      "Goal_Command": 8,
+      "Goal_Arg1": "BP_LootBoxSmall_Northruin_10",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_23"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101020501": {
+      "ID": 1101020501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020551",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Northruin_SL_C1EP1_13",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_13"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020551": {
+      "ID": 1101020551,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020551",
+      "Goal_Command": 7,
+      "Goal_Arg1": "VinEventTriggerVolume_C1EP1_SN000_FD020",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "VinEventTriggerVolume_C1EP1_SN000_FD020"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020601": {
+      "ID": 1101020601,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020601",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN050_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_IndicatorTarget_1"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020701": {
+      "ID": 1101020701,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020701",
+      "Goal_Command": 1,
+      "Goal_Arg1": "13010101",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_IndicatorTarget_1"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101020801": {
+      "ID": 1101020801,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020801",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101126",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110102070_Invisible"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101020901": {
+      "ID": 1101020901,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101020901",
+      "Goal_Command": 6,
+      "Goal_Arg1": "2001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_Goal_11010501"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101030101": {
+      "ID": 1101030101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030101",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101201",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030121": {
+      "ID": 1101030121,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030141",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101202",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110103010_Alice"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030141": {
+      "ID": 1101030141,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Office1f",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030151": {
+      "ID": 1101030151,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030101",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_C1EP1_03_04",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110103010_Aidan"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030201": {
+      "ID": 1101030201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030201",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101205",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110103020_Marrec"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030251": {
+      "ID": 1101030251,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Magiclab",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Magiclab"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030301": {
+      "ID": 1101030301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030301",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101206",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Bryn"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030401": {
+      "ID": 1101030401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030401",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101207",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110103040_Marrec"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030451": {
+      "ID": 1101030451,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Hunterhouse",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Hunterhouse"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030501": {
+      "ID": 1101030501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030501",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101209",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110103050_Kirstie"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030601": {
+      "ID": 1101030601,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030601",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101210",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_Goal_11030062"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_Goal_11030061"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030602": {
+      "ID": 1101030602,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030602",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101211",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_Goal_11030061"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030701": {
+      "ID": 1101030701,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030701",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101213",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110103050_Kirstie"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030801": {
+      "ID": 1101030801,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030801",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101214",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Graham"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Blacksmith"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101030901": {
+      "ID": 1101030901,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101030901",
+      "Goal_Command": 6,
+      "Goal_Arg1": "1001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_IndicatorTarget_Mainmap"
+      ],
+      "MapTarget": [
+        "ETV_Northruin_SL_MapTarget_2"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101040101": {
+      "ID": 1101040101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101040101",
+      "Goal_Command": 7,
+      "Goal_Arg1": "VinEventTriggerVolume_C1EP1_SN000_FD030",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110104030_Invisible"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101040201": {
+      "ID": 1101040201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101040201",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101242",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110104030_Invisible"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101040301": {
+      "ID": 1101040301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101040301",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101248",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110104030_Invisible2"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101040401": {
+      "ID": 1101040401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101040401",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Northruin_SL_C1EP1_04_08",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_04_08"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101040501": {
+      "ID": 1101040501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101040501",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN060_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_SN060"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101040701": {
+      "ID": 1101040701,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101040701",
+      "Goal_Command": 1,
+      "Goal_Arg1": "13010201",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_SN070"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101040751": {
+      "ID": 1101040751,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101040751",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101278",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110104077_Invisible"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101040801": {
+      "ID": 1101040801,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101040801",
+      "Goal_Command": 6,
+      "Goal_Arg1": "2001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_Goal_11010501"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101050101": {
+      "ID": 1101050101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050101",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Office1f",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050151": {
+      "ID": 1101050151,
+      "Goal_Desc": "",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101301",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_Goal_11010501"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050201": {
+      "ID": 1101050201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050201",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_C1EP1_05_04",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_Goal_11010501"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050301": {
+      "ID": 1101050301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050301",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101302",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110105020_Aidan"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050351": {
+      "ID": 1101050351,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050351",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101803",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Graham"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Blacksmith"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050371": {
+      "ID": 1101050371,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Inn",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Inn"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Inn"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050401": {
+      "ID": 1101050401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050401",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101304",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Ernmass"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Inn"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050501": {
+      "ID": 1101050501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050501",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101306",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110105010_Ti"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Church"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050601": {
+      "ID": 1101050601,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050601",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN080_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050701": {
+      "ID": 1101050701,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050701",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101307",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110105060_Aidan"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050801": {
+      "ID": 1101050801,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050801",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101802",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110105080_Marrec"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101050901": {
+      "ID": 1101050901,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101050901",
+      "Goal_Command": 6,
+      "Goal_Arg1": "1001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_IndicatorTarget_Mainmap"
+      ],
+      "MapTarget": [
+        "Campsite_Northruin07"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101060101": {
+      "ID": 1101060101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060101",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Northruin_SL_C1EP1_06_61",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_06_61"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060201": {
+      "ID": 1101060201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060201",
+      "Goal_Command": 1,
+      "Goal_Arg1": "13010303",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_FD040"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060301": {
+      "ID": 1101060301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060301",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN110_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_FD040"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060401": {
+      "ID": 1101060401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060401",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101325",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110106030_Marrec"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101060501": {
+      "ID": 1101060501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060501",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Northruin_SL_C1EP1_06_65",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_06_65"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060551": {
+      "ID": 1101060551,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060551",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN115_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_SN116"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060561": {
+      "ID": 1101060561,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060561",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN120_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "VinEventTriggerVolume_C1EP1_SN120"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060571": {
+      "ID": 1101060571,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060571",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN130_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "VinEventTriggerVolume_C1EP1_SN130"
+      ],
+      "MapTarget": [
+        "ETV_Northruin_SL_MapTarget_4"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060601": {
+      "ID": 1101060601,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060601",
+      "Goal_Command": 1,
+      "Goal_Arg1": "13010301",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L1_3R_S11_F1_VSP_Gnoll_T1_NBoss01_01"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060651": {
+      "ID": 1101060651,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060651",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN140_master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L1_3R_S11_F1_VSP_Gnoll_T1_NBoss01_01"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060701": {
+      "ID": 1101060701,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060701",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101332",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_06_67"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101060702": {
+      "ID": 1101060702,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060702",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101333",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_06_68"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101060801": {
+      "ID": 1101060801,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060801",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN150_master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_C1EP1_SN150"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060901": {
+      "ID": 1101060901,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060901",
+      "Goal_Command": 1,
+      "Goal_Arg1": "14010301",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L1_3R_S14_F1_VSP_Gnoll_T3_TBoss01_01"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101060951": {
+      "ID": 1101060951,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101060901",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN170_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L1_3R_S14_F1_VSP_Gnoll_T3_TBoss01_01"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101061001": {
+      "ID": 1101061001,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101061001",
+      "Goal_Command": 6,
+      "Goal_Arg1": "2001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_C1EP1_07_01"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101070101": {
+      "ID": 1101070101,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Office1f",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101070151": {
+      "ID": 1101070151,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101070101",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101701",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_C1EP1_07_01"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101070201": {
+      "ID": 1101070201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101070201",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101702",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110107020_Alice"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101070301": {
+      "ID": 1101070301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101070301",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101703",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110107010_Dwyn"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Church"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101070401": {
+      "ID": 1101070401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101070401",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_C1EP1_07_02",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_C1EP1_07_03"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101070501": {
+      "ID": 1101070501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101070501",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101705",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_SL_110107040_Kirstie"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101070601": {
+      "ID": 1101070601,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101070601",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP1_SN180_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_C1EP1_07_03"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101070701": {
+      "ID": 1101070701,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101070601",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_C1EP1_07_05",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_C1EP1_07_05"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101080101": {
+      "ID": 1101080101,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Sub_13",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Ceara2"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101080151": {
+      "ID": 1101080151,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101080101",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101809",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Ceara2"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101080171": {
+      "ID": 1101080171,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Magiclab",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Magiclab"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101080201": {
+      "ID": 1101080201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101080201",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101804",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Bryn"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101080301": {
+      "ID": 1101080301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101080301",
+      "Goal_Command": 6,
+      "Goal_Arg1": "1001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_IndicatorTarget_Mainmap"
+      ],
+      "MapTarget": [
+        "ETV_Northruin_SL_MapTarget_2"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101090101": {
+      "ID": 1101090101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101090101",
+      "Goal_Command": 8,
+      "Goal_Arg1": "BP_Retry_Northruin01",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_Sub_02"
+      ],
+      "MapTarget": [
+        "ETV_Northruin_SL_MapTarget_2"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101090151": {
+      "ID": 1101090151,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101090151",
+      "Goal_Command": 1,
+      "Goal_Arg1": "13019907",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Northruin_SL_Sub_02"
+      ],
+      "MapTarget": [
+        "ETV_Northruin_SL_MapTarget_2"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101090201": {
+      "ID": 1101090201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101090201",
+      "Goal_Command": 6,
+      "Goal_Arg1": "2001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_Goal_11010501"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101100101": {
+      "ID": 1101100101,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Office1f",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101100151": {
+      "ID": 1101100151,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101100101",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101805",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Aidan2"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101100201": {
+      "ID": 1101100201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101100201",
+      "Goal_Command": 8,
+      "Goal_Arg1": "BP_OpenUI_Partymatch",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "BP_OpenUI_Partymatch"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101100251": {
+      "ID": 1101100251,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Hunterhouse",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Hunterhouse"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101100301": {
+      "ID": 1101100301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101100301",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101806",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Kirstie2"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101100401": {
+      "ID": 1101100401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101100401",
+      "Goal_Command": 6,
+      "Goal_Arg1": "1002",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_IndicatorTarget_Mainmap"
+      ],
+      "MapTarget": [
+        "PlayerStart_Icevalley01"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101110101": {
+      "ID": 1101110101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110101",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_IceValley_SL_Sub_01",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_IceValley_SL_Sub_01"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101110201": {
+      "ID": 1101110201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110201",
+      "Goal_Command": 13,
+      "Goal_Arg1": "LSM_C1EP2_SN041_Master",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L2_1R_S9_F1_BP_IOBJ_Lever_Wood_1"
+      ],
+      "MapTarget": [
+        "L2_1R_S9_F1_BP_IOBJ_Lever_Wood_1"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101110301": {
+      "ID": 1101110301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110301",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_IceValley_SL_Sub_06",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_IceValley_SL_Sub_06"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101110401": {
+      "ID": 1101110401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110401",
+      "Goal_Command": 1,
+      "Goal_Arg1": "23020101",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L2_1R_S12_F1_VSP_Kobold_T2_NBoss03_01(Ikerk)"
+      ],
+      "MapTarget": [
+        "ETV_IceValley_SL_MapTarget_1"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101110501": {
+      "ID": 1101110501,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110501",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_IceValley_SL_Sub_02",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_IceValley_SL_Sub_02"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101110601": {
+      "ID": 1101110601,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110601",
+      "Goal_Command": 1,
+      "Goal_Arg1": "23020201",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L2_2R_S8_F1_VSP_Kobold_T4_NBoss01_01(Imik)"
+      ],
+      "MapTarget": [
+        "ETV_IceValley_SL_MapTarget_2"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101110701": {
+      "ID": 1101110701,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110701",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_IceValley_SL_Sub_03",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_IceValley_SL_Sub_03"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101110801": {
+      "ID": 1101110801,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110801",
+      "Goal_Command": 1,
+      "Goal_Arg1": "143020301",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L2_3R_S4_F1_VSP_Almas_T1_NBoss01_01(Almas)"
+      ],
+      "MapTarget": [
+        "ETV_IceValley_SL_MapTarget_3"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101110901": {
+      "ID": 1101110901,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101110901",
+      "Goal_Command": 8,
+      "Goal_Arg1": "BP_DoorM_01_IceValley_1",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "BP_DoorM_01_IceValley_1"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101111001": {
+      "ID": 1101111001,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101111001",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_IceValley_SL_Sub_04",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_IceValley_SL_Sub_04"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101111101": {
+      "ID": 1101111101,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101111101",
+      "Goal_Command": 1,
+      "Goal_Arg1": "23020303",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L2_3R_S11_F1_VSP_Kobold_T2_NBoss04_01(Imagik)"
+      ],
+      "MapTarget": [
+        "ETV_IceValley_SL_MapTarget_4"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101111201": {
+      "ID": 1101111201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101111201",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_IceValley_SL_Sub_05",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_IceValley_SL_Sub_05"
+      ],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101111301": {
+      "ID": 1101111301,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101111301",
+      "Goal_Command": 1,
+      "Goal_Arg1": "24020301",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "L2_3R_S13_F1_VSP_Kobold_T5_TBoss_01(Imurk)"
+      ],
+      "MapTarget": [
+        "ETV_IceValley_SL_MapTarget_5"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101111401": {
+      "ID": 1101111401,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101111401",
+      "Goal_Command": 6,
+      "Goal_Arg1": "2001",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_Goal_11010501"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": false,
+      "HideInCombatState": true
+    },
+    "1101120101": {
+      "ID": 1101120101,
+      "Goal_Desc": "",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Door_Office1f",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "ETV_Colhen_SL_Door_Office1f"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101120151": {
+      "ID": 1101120151,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101120101",
+      "Goal_Command": 12,
+      "Goal_Arg1": "2101812",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 1,
+      "IndicatorTarget": [
+        "SP_Default_Ceara2"
+      ],
+      "MapTarget": [
+        "ETV_Colhen_IndicatorTarget_Office"
+      ],
+      "ShowInHUD": true,
+      "HideInCombatState": true
+    },
+    "1101120201": {
+      "ID": 1101120201,
+      "Goal_Desc": "StoryLineGoalData_Goal_Desc_1101120201",
+      "Goal_Command": 7,
+      "Goal_Arg1": "ETV_Colhen_SL_Sub_10",
+      "Goal_Arg2": "",
+      "AchieveCount": 1,
+      "Complete_Procedure": "None",
+      "IndicatorType": 0,
+      "IndicatorTarget": [],
+      "MapTarget": [],
+      "ShowInHUD": false,
+      "HideInCombatState": false
+    }
+  }
+}
