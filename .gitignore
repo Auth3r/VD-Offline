@@ -9,3 +9,4 @@ dispatch/
 *.log
 *.jsonl
 *.bak*
+config.local.json
