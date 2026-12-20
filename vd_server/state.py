@@ -2172,6 +2172,7 @@ class GameStateStore:
     def ensure_multi_char_defaults(self, sid: int, base_fields: dict[str, bytes]) -> None:
         with self._write_tx():
             self._ensure_multi_char_defaults_in_tx(sid, base_fields)
+            self._unlock_safe_starter_outfits_in_tx(sid)
 
     def _ensure_multi_char_defaults_in_tx(self, sid: int, base_fields: dict[str, bytes]) -> None:
         now = _now_toz_ticks()
@@ -3079,7 +3080,6 @@ class GameStateStore:
             oid = int(k)
             if (
                 int(meta.get("category", 0)) != 4
-                or int(meta.get("max_amount", 0)) != 1
                 or oid in blocked
                 or oid in owned
             ):
