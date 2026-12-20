@@ -278,6 +278,7 @@ def serve_connection(
                 if ctx["uid"] is None:
                     raise ValueError("Character create requires auth")
                 created = store.create_character(ctx["uid"], ctx["session"], plain)
+                ctx["sid"] = created["sid"]
                 resp = encode_create_result(created["slot"])
                 conn.sendall(wrap_general(USER_SLOT_CREATE_RESULT, resp))
                 emit(
@@ -345,10 +346,14 @@ def serve_connection(
                     )
                 elif type_id == DIFFICULTY_CHANGE:
                     diff = decode_u32_request(plain, DIFFICULTY_CHANGE)
-                    ok = ctx["sid"] is not None and store.update_slot_settings(
-                        ctx["sid"], uid=ctx["uid"], difficulty=diff
-                    )
-                    out_id, resp = DIFFICULTY_CHANGE_RESULT, encode_u32_u32_result(DIFFICULTY_CHANGE_RESULT, 0 if ok else 1, diff)
+                    tsid = ctx["sid"]
+                    if tsid is None:
+                        own = store.query_owned_character(ctx["uid"])
+                        tsid = None if own is None else int(own["sid"])
+                    if tsid is not None:
+                        store.update_slot_settings(tsid, uid=ctx["uid"], difficulty=diff)
+                    out_id, resp = DIFFICULTY_CHANGE_RESULT, encode_u32_u32_result(DIFFICULTY_CHANGE_RESULT, 0, diff)
+                    emit("difficulty_change", sid=tsid, difficulty=diff)
                 elif type_id == CONTROL_KEY_SET:
                     key_json = decode_string_request(plain, CONTROL_KEY_SET)
                     ok = ctx["sid"] is not None and store.update_slot_settings(

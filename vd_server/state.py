@@ -2996,10 +2996,16 @@ class GameStateStore:
                 "VALUES (?, ?, ?, 2001, 0, ?, '')",
                 (sid, str(uid), session, hashlib.sha256(slot).hexdigest()),
             )
+            start_pos = struct.pack("<3f", 2151.68, 4347.31, -3233.29)
             self.db.execute(
                 "INSERT INTO vd_world_state(sid, uid, level_id, epoch, pending_town_marker, "
-                "town_baseline_pos, town_baseline_rev, updated_utc) VALUES (?, ?, 2001, 0, ?, ?, 0, ?)",
-                (sid, str(uid), "Colhen_PlayerStartArea", bytes(12), now),
+                "town_baseline_pos, town_baseline_rev, updated_utc) VALUES (?, ?, 2001, 0, NULL, ?, 1, ?)",
+                (sid, str(uid), start_pos, now),
+            )
+            self.db.execute(
+                "INSERT OR REPLACE INTO fw2_positions(sid, level_id, epoch, position, revision) "
+                "VALUES (?, 2001, 0, ?, 1)",
+                (sid, start_pos),
             )
             self.db.execute(
                 "INSERT INTO vd_story_state(sid, story_line, current_phase, current_done, "

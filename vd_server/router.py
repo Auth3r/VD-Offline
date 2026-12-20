@@ -362,7 +362,7 @@ class CleanWorldRouter:
         if uid is None or (self.expected_uid is not None and uid != self.expected_uid):
             raise ValueError("Authenticated owner required")
 
-        if type_id != POSITION_UPDATE and os.environ.get("VD_CAPTURE_RPC") == "1":
+        if type_id != POSITION_UPDATE and os.environ.get("VD_CAPTURE_RPC", "").strip() == "1":
             try:
                 self.emit(
                     "rpc_captured",
@@ -376,6 +376,8 @@ class CleanWorldRouter:
                 pass
         if type_id == ENTER:
             return self._handle_enter(conn, body, ctx)
+        if self.connections.get(conn) is None:
+            self.emit("pre_entry_rpc", type_id=hex(type_id), sid=ctx.get("sid"), body_len=len(body))
         state = self._require_state(conn, ctx)
         if type_id == LEVEL_ENTER:
             return self._handle_level_enter(conn, state, body, ctx)
@@ -424,11 +426,8 @@ class CleanWorldRouter:
                         ug = self.store.commit_activate_child(sid, cur_rule["story_line"], snap["current_phase"], cr["phase_id"], [int(g["goal_id"]) for g in cr.get("goals", [{"goal_id": cr["goal_id"]}])])
                         sn = self.store.get_story_state(sid)
                         snap["current_phase"], snap["current_done"], snap["goals"], snap["stories"] = sn["current_phase"], sn["current_done"], ug, sn["stories"]
-        if 6 in snap["contents"]:
-            self.store.ensure_flovian_flask(sid, self.item_catalog)
-            self.store.ensure_multi_char_defaults(sid, snap["base_fields"])
-        else:
-            self.store.normalize_battle_items(sid, self.item_catalog)
+        self.store.ensure_flovian_flask(sid, self.item_catalog)
+        self.store.ensure_multi_char_defaults(sid, snap["base_fields"])
         if (
             snap["current_phase"] // 1000 >= 110103
             or any(int(s[0]) >= 110103 for s in snap["stories"])
@@ -477,12 +476,8 @@ class CleanWorldRouter:
                 encode_fellow_info(fellow_comp) if fellow_comp is not None else None
             ),
             perk_pack_bytes=encode_perk_pack(perks_by_char) if perks_by_char else None,
-            utility_stat_pack_bytes=(
-                encode_utility_stat_pack() if (multi_char_active or perks_by_char) else None
-            ),
-            stat_pack_bytes=(
-                encode_stat_pack(self.store.get_stat_pack_by_char(sid)) if multi_char_active else None
-            ),
+            utility_stat_pack_bytes=encode_utility_stat_pack(),
+            stat_pack_bytes=encode_stat_pack(self.store.get_stat_pack_by_char(sid)),
             body_shape_pack_bytes=body_shape_bytes,
             outfit_color_slot_pack_bytes=outfit_color_bytes,
             outfit_shop_info_pack_bytes=(
@@ -1198,6 +1193,13 @@ class CleanWorldRouter:
     def after_gameplay_ack(
         self, conn: socket.socket, *, jid: int, body: bytes, ctx: dict[str, Any]
     ) -> dict[str, Any]:
+        if self.connections.get(conn) is None:
+            try:
+                facts = decode_known_goal_events(body, selector=1)
+                self.emit("pre_entry_goal_ignored", jid=jid, sid=ctx.get("sid"), facts=[f.get("kind") for f in facts])
+            except Exception:
+                self.emit("pre_entry_goal_ignored", jid=jid, sid=ctx.get("sid"), body_bytes=len(body))
+            return {"changed": False, "reason": "pre_entry"}
         state = self._require_state(conn, ctx)
         if state.phase != "level_sent" or state.delivery_uncertain:
             return {"changed": False, "reason": "not_in_level"}

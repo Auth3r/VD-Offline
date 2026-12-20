@@ -326,7 +326,10 @@ def launch_game_with_patches(
                     else:
                         cont_status = DBG_EXCEPTION_NOT_HANDLED
                 else:
-                    cont_status = DBG_EXCEPTION_NOT_HANDLED if first_chance else DBG_EXCEPTION_NOT_HANDLED
+                    if not first_chance or exc_code == 0xC0000005:
+                        rva = hex(exc_addr - image_base) if image_base and exc_addr >= image_base else hex(exc_addr)
+                        _log(f"exception code={hex(exc_code)} first={first_chance} addr={hex(exc_addr)} rva={rva}")
+                    cont_status = DBG_EXCEPTION_NOT_HANDLED
 
             k32.ContinueDebugEvent(pid, tid, cont_status)
     finally:
