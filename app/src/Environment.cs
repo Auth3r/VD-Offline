@@ -110,7 +110,14 @@ namespace VD.Launcher
             if (IsGame(configured)) return Path.GetFullPath(configured);
             const string folder = "Vindictus Defying Fate Demo";
             const string suffix = @"Vindictus\Binaries\Win64\Vindictus.exe";
-            var dirs = new List<string> { @"E:\" + folder, Path.Combine(Root, folder), Root };
+            // Keep an explicit selection first, then prefer the local installation.
+            var dirs = new List<string> { Root, Path.Combine(Root, folder) };
+            string parent = Path.GetDirectoryName(Root);
+            if (!String.IsNullOrEmpty(parent))
+            {
+                dirs.Add(parent);
+                dirs.Add(Path.Combine(parent, folder));
+            }
             string steam = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", "") as string;
             var libraries = new List<string> { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam") };
             if (!String.IsNullOrEmpty(steam)) libraries.Insert(0, steam);

@@ -17,7 +17,7 @@ namespace VD.Launcher
 {
     internal static class Program
     {
-        internal const string Build = "1.1.0";
+        internal const string Build = "1.1.1";
         internal const string ProjectUrl = "https://github.com/Auth3r/VD-Offline";
         internal const string Version = "Demo Preview · v" + Build;
         internal const string Origin = "https://vd-launcher.invalid";

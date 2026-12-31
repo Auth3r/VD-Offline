@@ -75,7 +75,8 @@ h2{font-size:18px;letter-spacing:1px;font-weight:600}
 .rule{background:var(--line);height:1px;flex:1}
 .row .quiet{padding:6px 0;font-size:13px}
 .row .quiet i{font-size:14px}
-.preflight .updateButton{padding:6px 13px;font-weight:600;font-size:13px}
+.preflight .row{flex-wrap:wrap}
+.preflight #chooseGame,.preflight .updateButton{padding:6px 13px;font-weight:600;font-size:13px}
 .updateStatus{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--accent);font-size:13px;text-align:left}
 .updateStatus.error{color:var(--warn)}
 .updateStatus span{flex:1;min-width:0;max-height:4.8em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
@@ -165,6 +166,7 @@ dialog .actions{justify-content:flex-end;margin-top:20px}
   .setting{grid-template-columns:128px 1fr}.page>.row{flex-wrap:wrap}
 }
 @media(max-width:760px){
+  .preflight .row{gap:8px}
   :root{--edge:20px}header{height:60px}.brand{font-size:0}.brand img{margin:0;width:32px}nav{margin-left:24px;gap:12px}nav button{padding:0 2px}
   #checks{grid-template-columns:repeat(2,minmax(0,1fr))}
   .heroCopy{width:59%}#hero{background-position:62% 48%}.launchArea{flex-direction:column;gap:4px;margin-top:18px}h1{font-size:46px}.quickSave span{max-width:32vw}
@@ -180,15 +182,21 @@ dialog .actions{justify-content:flex-end;margin-top:20px}
   :root{--edge:14px}.brand{display:none}nav{margin:0;gap:10px}nav button{font-size:13px;letter-spacing:0}
   #theme{width:25px}.heroCopy{width:100%;padding:0}#hero{background-position:77% center}#hero::after{background:#090b10a6}
   .edition{display:none}.row{gap:8px}#checks{grid-template-columns:1fr}.page{padding-top:18px}.page h2{font-size:20px}
-  .preflight .row{flex-wrap:wrap}.preflight .updateButton{padding-inline:8px}
+  .preflight #chooseGame,.preflight .updateButton{padding-inline:8px}
 }
 
 @media(min-width:536px) and (max-height:660px) {
   header{height:50px}footer{height:28px}#hero{min-height:216px}
   h1{font-size:clamp(40px,6vw,56px);margin:5px 0 2px}.subtitle{font-size:15px}.latin{font-size:12px}
   .fire{height:44px;width:158px;font-size:16px}.launchArea{margin-top:14px;gap:7px}.quickSave{padding:2px}
-  .preflight{padding-block:6px 10px}.row .quiet,.preflight .updateButton{padding-block:4px}
+  .preflight{padding-block:6px 10px}.row .quiet,.preflight #chooseGame,.preflight .updateButton{padding-block:4px}
   #checks{min-height:108px;gap:6px}.check{padding:5px 10px}.check span{font-size:12px}
   #about{padding-block:14px}#about>img{width:48px}#about h2{font-size:26px;margin-top:8px}
   .version{margin-bottom:6px}.updates,.declaration{margin-top:12px}.declaration{padding-block:10px 0}
+}
+
+@media(max-height:420px) {
+  .preflight{display:contents}
+  .preflight .row{order:-1;margin:6px var(--edge)}
+  .preflight .updateStatus,#checks{margin-inline:var(--edge)}
 }

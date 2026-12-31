@@ -117,6 +117,7 @@ function phase() {
   btn.querySelector('i').textContent = active ? '\uE71A' : '\uE768';
   btn.disabled = stage === 'stopping' || (!active && (busy || !state));
   for (const el of all('.lock, #theme')) el.disabled = busy;
+  for (const el of all('[data-act="browse"]')) el.disabled = busy || active;
   for (const el of all('.updateButton')) {
     el.disabled = !state || busy || active;
     el.title = active ? '请先结束本局再更新' : el.dataset.act === 'update' ?
@@ -136,6 +137,7 @@ function render(s) {
   $('theme').querySelector('i').textContent = light ? '\uE708' : '\uE706';
   $('themeText').textContent = $('theme').title = light ? '切换为深色' : '切换为浅色';
   $('gamePath').title = $('gamePath').value = o.game;
+  $('chooseGame').title = o.game ? '当前游戏程序 · ' + o.game : '选择 Vindictus.exe';
   $('pythonPath').textContent = 'Python · ' + (s.python || '未找到可用的 python.exe');
   $('endpoint').textContent = s.checks.find(c => c.key === 'ini').ok ? '已指向 127.0.0.1:27080' :
     s.canPatch ? '尚未指向本地服务' : '未找到配置文件';

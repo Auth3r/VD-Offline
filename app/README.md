@@ -31,15 +31,15 @@ $LASTEXITCODE
 先递增 `Program.Build` 的三段版本号，重新编译，再运行以下命令。输出路径必须尚不存在。
 
 ```powershell
-.\app\candidate\VD.Launcher.exe --pack-update .\tmp\vd-release-1.1.0 | Out-String
+.\app\candidate\VD.Launcher.exe --pack-update .\tmp\vd-release-1.1.1 | Out-String
 ```
 
-按示例版本，应得到 `vd-update.json` 和 `VD-Offline-1.1.0-win-x64.zip`。由维护者另行决定是否发布。在线检查读取最新正式 Release 的同名 JSON，并按其中的三段版本号从 `v1.1.0` 这样的标签下载对应 ZIP。只有同组件集合、同基础运行环境的版本才适用。
+按示例版本，应得到 `vd-update.json` 和 `VD-Offline-1.1.1-win-x64.zip`。由维护者另行决定是否发布。在线检查读取最新正式 Release 的同名 JSON，并按其中的三段版本号从 `v1.1.1` 这样的标签下载对应 ZIP。只有同组件集合、同基础运行环境的版本才适用。
 
 ## 运行
 
 - 优先使用项目根目录或 `app` 下的 `runtime\python\python.exe`，其次查找系统 Python。Windows x64 完整包已附 Python、SQLite 和 cryptography。自行构建时使用 Python 3.10+ 并安装根目录 requirements.txt 中的依赖。
-- 首页检查 `Vindictus.exe`、本地地址、当前存档、Python、端口和启动引擎。设置页可选择游戏程序、修补或还原 UserGame.ini。首次实际修补会保留同目录的 `.vd_backup`。只有点击保存才写入画面、窗口模式和语言。
+- 首页检查 `Vindictus.exe`、本地地址、当前存档、Python、端口和启动引擎。首页的「选择游戏本体」和设置页的「浏览…」都可选择 Vindictus.exe，选中后会保存路径。启动器先用有效的已选路径，再依次检查启动器所在的项目根目录、根目录下的标准游戏文件夹、上一级目录、同级的标准游戏文件夹，最后查找常见磁盘位置和 Steam 库。标准游戏文件夹名为 `Vindictus Defying Fate Demo`。设置页可修补或还原 UserGame.ini。首次实际修补会保留同目录的 `.vd_backup`。只有点击保存才写入画面、窗口模式和语言。
 - 存档位于项目的 `saves\<目录名>`。当前宿主需要 `characters.sqlite3`、`gameplay-events.sqlite3`、`accounts.private.sqlite3` 和 `local-profile.private.json`。新建后自动选中空目录，首次启动由本地服务初始化这四个文件。若已有文件却缺件或为空，启动器会提示并停止。备份保存到 `app\backups`，每次均使用新的时间戳目录。
 - 启动器偏好位于 `app\config\launcher-settings.json`。每局服务在 `app\runs` 使用独立目录。退出游戏或停止本局会请求宿主关闭。若游戏提示确认退出，请在游戏内完成确认。
 - 请勿分发本地配置、存档、备份、WebView2 用户数据和运行日志。

@@ -314,9 +314,16 @@ namespace VD.Launcher
                     case "browse":
                         string exe = Pick(true);
                         if (exe == null) return;
+                        string previousGame = options.game;
                         options.game = exe;
-                        options.Save(Paths.Config);
+                        try { options.Save(Paths.Config); }
+                        catch
+                        {
+                            options.game = previousGame;
+                            throw;
+                        }
                         await RefreshChecks();
+                        Notify("已保存游戏路径。");
                         break;
                     case "patch": case "restore":
                         if (Paths.GameRunning()) throw new InvalidOperationException("请先退出游戏。");
