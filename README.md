@@ -1,69 +1,50 @@
-# VD-Offline (Demo Preview)
+# VD-Offline · Demo Preview
 
-> **免费开源 · 严禁倒卖**  
-> 本项目由 **Echo Works / Auth3r** 维护，仅包含独立离线服务端与启动器源码，**不包含且不修改任何游戏本体文件**。  
-> 如果你是从闲鱼/淘宝等渠道付费购得本服务端，请立即申请退款。
+[**下载 v1.1.0 Windows x64 完整包 / Download for Windows x64**](https://github.com/Auth3r/VD-Offline/releases/download/v1.1.0/VD-Offline-1.1.0-win-x64-full.zip) · [中文公告](https://github.com/Auth3r/VD-Offline/releases/tag/v1.1.0#简体中文) · [English notes](https://github.com/Auth3r/VD-Offline/releases/tag/v1.1.0#english)
 
-**Vindictus: Defying Fate (Demo)** 的独立本地离线服务端抢鲜预览版（等待 2027-01-07 Beta 版后继续跟进更新）。
+VD-Offline 为《Vindictus: Defying Fate》Demo 提供本地离线服务和桌面启动器。由 **Echo Works / Auth3r** 维护，免费提供，严禁倒卖。请自备合法取得的对应版本 Demo。项目不包含游戏本体或玩家存档。
 
-## 安装与启动说明（零 WinDbg，仅需 Python）
+**新玩家和旧 Python 版玩家都只需下载上面的完整包。** 这是首个带图形启动器的公开版本，已附 Python 和所需依赖。GitHub 的 Source code 是开发用源码。以后的版本可在启动器里检查更新。
 
-### 1. 环境要求
-- **Python 3.11+**（请从 python.org 下载安装并勾选 `Add Python to PATH`，勿使用微软商店空壳 `python.exe`）
-- **对应版本的 Vindictus: Defying Fate Demo 本体**（本仓库不含游戏本体）
-- **无需安装 WinDbg / cdb.exe**，**无需手动改 `UserGame.ini`**（启动器会自动备份并写入本地连接配置）
-- 依赖包 `cryptography`（`requirements.txt`）会在首次启动时自动安装（如离线环境可手动执行 `pip install -r requirements.txt`）
+## 开始游戏
 
-### 2. 文件夹放哪里？
-**放哪都行，不用强行塞进游戏本体目录里**——最推荐放在游戏根目录**旁边**（同级目录）：
-```text
-D:\Games\
-├── Vindictus Defying Fate Demo\   ← 游戏本体
-└── VD-Offline\                    ← 本服务端文件夹
-```
-`launch_vd_offline.py` 会按以下顺序**自动查找 `Vindictus.exe`**：
-1. 命令行参数 `--game-exe "完整路径\Vindictus.exe"`
-2. 环境变量 `VD_GAME_EXE`
-3. 根目录下的 `config.local.json`（可选）：
-   ```json
-   { "game_exe": "D:\\Games\\Vindictus Defying Fate Demo\\Vindictus\\Binaries\\Win64\\Vindictus.exe" }
-   ```
-4. 同级或上级目录下的 `Vindictus/Binaries/Win64/Vindictus.exe`
-5. 各盘符根目录及常见 Steam 库路径下的 `Vindictus Defying Fate Demo`
+1. 使用 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。将完整包解压到可写的新目录，保留里面的目录结构。无需放进游戏安装目录。
+2. 要接着玩旧档，先关闭旧版游戏和服务，备份旧版的 `saves`。把要继续的整个存档目录复制到新包的 `saves` 下，例如 `saves\live-play`。保留原目录，避免混用不同存档里的文件。
+3. 双击 `启动VD离线版.bat`。在「设置」确认 `Vindictus.exe` 的位置。如果本地地址尚未配置，点「一键修补」。首次修补会保留 `UserGame.ini.vd_backup`，可通过「还原备份」恢复。
+4. 在「存档管理」选择旧档，或者点「新建空白存档」。新档会自动选中，首次启动时初始化。旧档提示文件不完整时，请从完整备份重新复制。
+5. 回到首页，确认各项检查通过，点击「开始游戏」。要保留当前进度的副本，请在结束游戏后使用「备份当前存档」。备份放在 `app\backups` 下。
 
-### 3. 一键启动
-双击根目录的 **`启动VD离线版.bat`**，或命令行运行：
+## 本版进展
+
+修复了部分重连后任务卡住、满包领取任务物品失败、换装误卸盾牌等问题。符合条件的角色进入拍照模式时会自动填好第一套八格动作。完整测试范围见[双语更新说明](https://github.com/Auth3r/VD-Offline/releases/tag/v1.1.0)。
+
+**已知问题**　点击「卡布兰战利品」通行证仍可能闪退，建议暂时避开。传回北方废墟 01、02 号营地仍需重新点火。下一版优先处理这两项。首次手动拖入动作、搭档、铁匠及铭文功能仍有未验证或未完成部分。
+
+## English
+
+VD-Offline is a free local server and desktop launcher for the Vindictus: Defying Fate Demo. You need your own compatible copy of the game. Please do not resell this project.
+
+1. **Download the [Windows x64 full package](https://github.com/Auth3r/VD-Offline/releases/download/v1.1.0/VD-Offline-1.1.0-win-x64-full.zip)** and extract it into a new writable folder. This applies to returning Python users too. Python and its dependencies are included. Windows needs .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime.
+2. To bring over an old save, close the old game and server and back up `saves`. Copy the entire profile folder into the new `saves` directory, keeping the original intact.
+3. Run `启动VD离线版.bat`. In Settings (设置), select `Vindictus.exe` if necessary. Click 一键修补 if the game needs to connect to the local server. The launcher keeps the original `UserGame.ini` as `UserGame.ini.vd_backup`.
+4. In Save Management (存档管理), select the copied profile or click 新建空白存档. A new profile initializes on first launch. Return to Home and click 开始游戏. Backups are stored under `app\backups`.
+
+The Battle Pass button can still crash the game. Campfires at Northern Ruins 01 and 02 may need relighting after fast travel. See the [release notes](https://github.com/Auth3r/VD-Offline/releases/tag/v1.1.0#english) for details.
+
+## 源码构建 / Build from source
+
+Windows x64，使用带 SQLite 的 Python 3.10+，在项目根目录的 PowerShell 中运行以下命令。完整包用户可跳过。
+
+For a source checkout, use Python 3.10+ with SQLite and run these commands in PowerShell from the repository root. Skip this step when using the full package.
+
 ```powershell
-python launch_vd_offline.py
-```
-首次启动会自动创建 `saves/live-play/` 本地存档，并自动将游戏目录下的 `Vindictus/Config/UserGame.ini` 指向本地服务端（原文件自动备份为 `UserGame.ini.vd_backup`）。
-
-## 当前已打通功能
-- 独立本地登录、进主城 / 进副本 / 主线流程推进
-- 打怪结算与官方 `DT_RewardData` 掉落表对齐（已移除测试药水 `20101002`）
-- 账号等级曲线（Lv1–20）、属性成长与技能点（Perk）加成
-- 血瓶（Flovian Flask）上限技能加成即时生效
-- 419 件服装解锁与官方默认配色表
-- 四职业默认主手武器自动装备兜底
-- 营地传送（跨图 / 图内）与篝火休息
-- 默认 8 个表情道具开号即领
-
-## 已知问题（Demo Preview）
-- **营地篝火模型状态**：地图传送与休息正常，但传回已激活营地时，场景内的 3D 篝火本体仍可能显示可重新激活（不影响功能）。
-- **拍照模式左下角 8 格表情**：因预设写入触发客户端空指针崩溃（`0xd637ff`），本版主动保持 `vd_gesture_presets` 为空以确保稳定。
-- **卡布兰战利品（Battle Pass）**：打开仍会触发客户端空指针闪退（`0xc3014b`）。
-- **搭档系统 & 铁匠铺**：搭档实时出现/装备显示仍在排查；铁匠铺制造与强化尚未推进到对应主线阶段。
-
-## 开发者说明
-详细封包抓包日志（`rpc_captured`）默认关闭，本地排查时可临时设置：
-```powershell
-$env:VD_CAPTURE_RPC = "1"
+python -m pip install -r requirements.txt
+.\app\build.ps1 -Candidate
+.\启动VD离线版.bat
 ```
 
-## 目录说明
-- `vd_server/`：独立离线服务端核心逻辑与最小兼容数据表（`vd_server/data/`）
-- `tools/`：服务端依赖的编解码模块
-- `win_launcher.py`：纯 Python `ctypes` 轻量启动器（替代 WinDbg / `cdb.exe`，不修改硬盘上的 `Vindictus.exe`）
-- `launch_vd_offline.py` / `启动VD离线版.bat`：本地启动入口
+[启动器构建与更新说明 / Launcher guide](https://github.com/Auth3r/VD-Offline/blob/main/app/README.md) · [GitHub 项目主页 / Project](https://github.com/Auth3r/VD-Offline)
 
-本仓库**不含**任何游戏本体二进制、逆向内存 dump、个人存档或私钥。
+完整包随附第三方许可，见 `app\candidate\LICENSE.txt`、`runtime\python\LICENSE.txt` 及 `runtime\python\Lib\site-packages\*.dist-info\licenses`。使用或分发相关组件须遵守相应条款，包括 Python 许可中的 Windows 组件分发限制。
+
+The full package includes third-party licenses in the paths above. Use and redistribution of the bundled components are subject to those terms, including the Windows redistribution terms in the Python license.

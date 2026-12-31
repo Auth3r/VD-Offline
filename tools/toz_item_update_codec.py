@@ -110,7 +110,7 @@ def _items(values,selector):
         encoded=encode_item(item,selector=selector);identity=item['item_db_id']
         if identity in seen:raise ValueError('Duplicate changed item ID outside local support')
         seen.add(identity);output+=encoded
-        if len(output)>65536:raise ValueError('Aggregate items exceed local body limit')
+        if len(output)>262144:raise ValueError('Aggregate items exceed local body limit')
     return output
 
 
@@ -133,7 +133,7 @@ def encode_item_update(*,changed_items,deleted_item_db_ids,selector):
         if identity in seen:raise ValueError('Duplicate deleted ID outside local support')
         seen.add(identity);deleted+=raw
     result=b'\x00'+_word(ITEM_UPDATE,32)+_items(changed_items,selector)+deleted
-    if len(result)>65536:raise ValueError('ItemUpdate exceeds local body limit')
+    if len(result)>262144:raise ValueError('ItemUpdate exceeds local body limit')
     return result
 
 
@@ -157,5 +157,5 @@ def encode_item_query_result(*,sid,result_raw32,items,selector):
     _selector(selector)
     if type(sid) is not int or not 0<sid<=0xffffffffffffffff:raise ValueError('Explicit positive SID required')
     body=b'\x00'+_word(ITEM_QUERY_RESULT,32)+_word(sid,64)+_word(result_raw32,32)+_items(items,selector)
-    if len(body)>65536:raise ValueError('ItemQueryResult exceeds local body limit')
+    if len(body)>262144:raise ValueError('ItemQueryResult exceeds local body limit')
     return body

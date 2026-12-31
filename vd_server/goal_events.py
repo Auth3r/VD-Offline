@@ -1,4 +1,5 @@
 """Pure typed GoalEventUpdate decoder."""
+import math
 import struct
 
 WORLD_OBJECT = 0x37DDF916
@@ -48,7 +49,10 @@ class _Reader:
         return struct.unpack("<Q", self.take(8))[0]
 
     def f32(self) -> float:
-        return struct.unpack("<f", self.take(4))[0]
+        value = struct.unpack("<f", self.take(4))[0]
+        if not math.isfinite(value):
+            raise ValueError("Non-finite event value")
+        return value
 
     def count(self, maximum: int) -> int:
         value = struct.unpack("<i", self.take(4))[0]
@@ -109,14 +113,17 @@ def _known_event(reader: _Reader, *, selector: int) -> dict:
     elif tag == COMPLETE_GUIDE and base == COMPLETE_GUIDE_BASE:
         if selector != 1:
             raise UnsupportedSchema("CompleteGuide supports selector 1 only")
-        event.update(kind="CompleteGuide", guide_id=reader.u64())
+        guide_id = reader.u64()
+        if not 0 < guide_id < 1 << 63:
+            raise UnsupportedSchema("Guide ID cannot be stored")
+        event.update(kind="CompleteGuide", guide_id=guide_id)
     elif tag == 0xC76DCBD7 and base == 13:
         event.update(kind="EndDialogue", dialogue_id=reader.u64())
-    elif tag == ENTER_CAMPSITE:
+    elif tag == ENTER_CAMPSITE and base == 9:
         event.update(kind="EnterCampsite", campsite_data_id=reader.text())
-    elif tag == ATTACK_BOSS:
+    elif tag == ATTACK_BOSS and base == 3:
         event.update(kind="AttackBoss", monster_id=reader.u64(), hp_percent=reader.f32())
-    elif tag == AVOID_MONSTER_ATTACK:
+    elif tag == AVOID_MONSTER_ATTACK and base == 5:
         event.update(kind="AvoidMonsterAttack", monster_id=reader.u64(), action_name=reader.text())
     else:
         raise UnsupportedSchema("Unknown nested schema or Base mismatch")

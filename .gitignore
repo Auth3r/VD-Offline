@@ -10,3 +10,8 @@ dispatch/
 *.jsonl
 *.bak*
 config.local.json
+/runtime/
+/tmp/
+/outputs/
+/backups/
+*.private.*

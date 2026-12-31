@@ -1,21 +1,28 @@
 """Clean, fast SQLite game state store with one-time seeding from existing e5 saves."""
-from collections import Counter
-from contextlib import contextmanager
+from collections import Counter, deque
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import hashlib
 import json
 import sqlite3
-import struct
 import time
 from pathlib import Path
 from typing import Any
 
-from toz_entry_codec import fresh_local_fields  # noqa: E402
+from vd_server import DATA
+from vd_server.errors import BusinessRejected
+from vd_server.rules import (
+    BATTLE_PASS, FINAL_PHASE, LOOT_OBJECTS, MISSION_BOSSES, PASS_MISSIONS, PASS_OBJECTIVES,
+    PASS_TIERS, PHASE_CLEAR_CONTENT_UNLOCKS, RETRY_BOSSES, RETRY_IDS, RUINS_LOOT_ROTATION, WEAPON_RECIPES,
+)
 from vd_server.wire import (
     BATTLE_ITEM,
+    CAMP_LOCATIONS,
     ITEM_ABILITY_POINT,
     ITEM_BASE,
     ITEM_FLOVIAN_FLASK,
+    MAX_ENTRIES,
+    MAX_INVENTORY_ITEMS,
     OUTFIT_ITEM,
     STORAGE_INVENTORY,
     STORAGE_WAREHOUSE,
@@ -24,13 +31,14 @@ from vd_server.wire import (
     decode_entry_story_prefix,
     decode_item_query_result,
     decode_outfit_color_slot_pack,
-    encode_ability_pack,
     encode_character_body_shape,
     encode_character_body_shape_pack,
     encode_item_query_result,
     encode_outfit_color_slot_pack,
     encode_slot,
     expand_local_body_shape,
+    fresh_local_fields,
+    map_point_target_level,
     parse_create,
     parse_slot_settings,
 )
@@ -42,6 +50,9 @@ VD_DDL = (
         level_id INTEGER NOT NULL,
         epoch INTEGER NOT NULL,
         pending_town_marker TEXT,
+        mission_boss_jid INTEGER,
+        active_retry_label TEXT,
+        ruins_drop_count INTEGER NOT NULL DEFAULT 0,
         town_baseline_pos BLOB NOT NULL,
         town_baseline_rev INTEGER NOT NULL,
         updated_utc TEXT NOT NULL
@@ -68,6 +79,13 @@ VD_DDL = (
         journal_event_id INTEGER NOT NULL,
         kind TEXT NOT NULL,
         PRIMARY KEY (sid, journal_event_id)
+    )""",
+    """CREATE TABLE IF NOT EXISTS vd_collected_loot (
+        sid INTEGER NOT NULL,
+        level_id INTEGER NOT NULL,
+        actor_label TEXT NOT NULL,
+        journal_event_id INTEGER NOT NULL,
+        PRIMARY KEY (sid, level_id, actor_label)
     )""",
     """CREATE TABLE IF NOT EXISTS vd_campsite_activations (
         sid INTEGER NOT NULL,
@@ -275,6 +293,34 @@ DEFAULT_CHAR_WEAPONS: dict[int, tuple[tuple[int, int, dict[int, str]], ...]] = {
     3: ((1, 10201005, {1: "24211BFF", 2: "B0B3B5FF", 3: "9D7F53FF"}),),
     4: ((1, 10201007, {1: "43413FFF", 2: "4E4E4EFF", 3: "1F160EFF"}),),
 }
+DEFAULT_WEAPON_IDS = tuple(did for weapons in DEFAULT_CHAR_WEAPONS.values() for _, did, _ in weapons)
+# DT_OutfitShopData_TEMP joined to its SellItem rows, and the retained
+# loaded-outfit-defaults character restrictions, subtypes and equip parts.
+OUTFIT_GOODS = {int(k): v for k, v in json.loads((DATA / "outfit_goods.json").read_text(encoding="utf-8")).items()}
+OUTFIT_FIT = {int(k): v for k, v in json.loads((DATA / "outfit_fit.json").read_text(encoding="utf-8")).items()}
+OUTFIT_COLORS = json.loads((DATA / "outfit_default_colors.json").read_text(encoding="utf-8"))
+ACCOUNT_LEVELS = json.loads((DATA / "account_levels.json").read_text(encoding="utf-8"))
+ITEM_ACCOUNT_EXP = 50101001
+ACCOUNT_MAX_EXP = max(row["require_exp"] for row in ACCOUNT_LEVELS if row["exp_item_id"] == ITEM_ACCOUNT_EXP)
+
+MONSTER_LOOT_ROTATION: tuple[tuple[tuple[int, int], ...], ...] = (
+    # Existing local balance for the ruins. The packet has no NPC template or reward-group ID.
+    ((30101001, 10), (ITEM_ACCOUNT_EXP, 83), (40202008, 1)),
+    ((30101001, 11), (ITEM_ACCOUNT_EXP, 83), (20101003, 1)),
+    ((30101001, 45), (ITEM_ACCOUNT_EXP, 166), (40202002, 1)),
+    ((30101001, 52), (ITEM_ACCOUNT_EXP, 166), (40202008, 1), (ITEM_ABILITY_POINT, 1)),
+)
+ITEM_CATALOG = json.loads((DATA / "item_catalog.json").read_text(encoding="utf-8"))
+ABILITY_CATALOG = json.loads((DATA / "ability_catalog.json").read_text(encoding="utf-8"))
+SLOT_PERKS = {int(k): tuple(v) for k, v in json.loads((DATA / "ability_slot_perks.json").read_text(encoding="utf-8")).items()}
+PERKS = {(row["group"], row["level"]): row for row in json.loads((DATA / "perks.json").read_text(encoding="utf-8"))}
+BLOCKED_OUTFITS = {10301043, 10304036, 10305036, 10306008}
+GESTURE_IDS = frozenset(
+    int(r["ItemData_ID"]) for r in json.loads((DATA / "gestures.json").read_text(encoding="utf-8"))
+)
+# DT_QuickMenuData_ReservedSlot, preset 1 in SlotNum order. These are also
+# the eight starter items in DT_DefaultGiveItemData, never the wire slot IDs.
+RESERVED_GESTURES = (70101001, 70101002, 70101003, 70101004, 70101005, 70101006, 70201007, 70201008)
 
 _FALLBACK_BODY_OPTIONS: dict[int, int] = {
     1: 67, 2: 0, 4: 0, 5: 10, 6: 25, 7: 25, 8: 25, 9: 25, 10: 25, 11: 25, 12: 25, 13: 25,
@@ -319,7 +365,9 @@ def _now_toz_ticks() -> int:
     return int((time.time() + 62135596800) * 10_000_000)
 
 
-def _row_to_item_dict(row: tuple[Any, ...]) -> dict[str, Any]:
+def _row_to_item_dict(
+    row: tuple[Any, ...], *, extra: dict[str, Any] | None = None
+) -> dict[str, Any]:
     (
         item_db_id,
         type_id,
@@ -339,13 +387,19 @@ def _row_to_item_dict(row: tuple[Any, ...]) -> dict[str, Any]:
         "create_date_raw64": int(create_raw64),
         "update_date_raw64": int(update_raw64),
     }
-    if extra_json is not None:
-        extra = json.loads(extra_json)
-        if "accessory_states" in extra and extra["accessory_states"] is not None:
-            extra["accessory_states"] = [
-                (int(k), int(v)) for k, v in extra["accessory_states"]
-            ]
+    if extra is not None or extra_json is not None:
+        if extra is None:
+            extra = json.loads(extra_json)
         item.update(extra)
+        if extra.get("accessory_states"):
+            # Older option updates could store signed states that cannot be sent as u32.
+            states = []
+            for key, value in extra["accessory_states"]:
+                if (type(key) is not int or type(value) is not int
+                        or not 0 <= key <= 0xFFFFFFFF or not 0 <= value <= 0xFFFFFFFF):
+                    raise BusinessRejected("Outfit accessory outside inventory range")
+                states.append((key, value))
+            item["accessory_states"] = states
     return item
 
 
@@ -366,10 +420,11 @@ class GameStateStore:
     """Direct, single-connection-per-DB runtime store. Zero audit replay."""
 
     def __init__(self, profile_dir: Path, *, track_sql: bool = False):
-        self.profile_dir = Path(profile_dir).resolve(strict=False)
-        self.profile_dir.mkdir(parents=True, exist_ok=True)
+        self.profile_dir = Path(profile_dir).resolve(strict=True)
         self.char_path = self.profile_dir / "characters.sqlite3"
         self.journal_path = self.profile_dir / "gameplay-events.sqlite3"
+        if not self.char_path.is_file() or not self.journal_path.is_file():
+            raise FileNotFoundError("Profile lacks characters.sqlite3 or gameplay-events.sqlite3")
 
         self.db = sqlite3.connect(str(self.char_path), timeout=10, isolation_level=None)
         self.jdb = sqlite3.connect(str(self.journal_path), timeout=10, isolation_level=None)
@@ -382,11 +437,11 @@ class GameStateStore:
         self.jdb.execute("PRAGMA busy_timeout=5000")
 
         self.sql_counts: Counter[str] = Counter()
+        self.item_catalog = ITEM_CATALOG
         if track_sql:
             self.db.set_trace_callback(self._trace_sql)
             self.jdb.set_trace_callback(self._trace_sql)
 
-        self._base_fields_cache: dict[int, dict[str, bytes]] = {}
         self.ensure_schema()
 
     def _trace_sql(self, statement: str) -> None:
@@ -427,6 +482,13 @@ class GameStateStore:
         with self._write_tx():
             for ddl in VD_DDL:
                 self.db.execute(ddl)
+            world_columns = {c[1] for c in self.db.execute("PRAGMA table_info(vd_world_state)")}
+            if "mission_boss_jid" not in world_columns:
+                self.db.execute("ALTER TABLE vd_world_state ADD COLUMN mission_boss_jid INTEGER")
+            if "active_retry_label" not in world_columns:
+                self.db.execute("ALTER TABLE vd_world_state ADD COLUMN active_retry_label TEXT")
+            if "ruins_drop_count" not in world_columns:
+                self.db.execute("ALTER TABLE vd_world_state ADD COLUMN ruins_drop_count INTEGER NOT NULL DEFAULT 0")
         self.jdb.execute(
             """CREATE TABLE IF NOT EXISTS gameplay_intake (
                 id INTEGER PRIMARY KEY, time_utc TEXT NOT NULL, local_uid TEXT NOT NULL,
@@ -471,18 +533,21 @@ class GameStateStore:
             "SELECT item_db_id, data_id FROM vd_inventory_items WHERE sid=? AND type_id=?",
             (sid, ITEM_BASE),
         ).fetchall()
-        to_upgrade = [
-            int(db_id)
-            for db_id, data_id in rows
-            if _item_type_id(int(data_id), catalog) == BATTLE_ITEM
-        ]
+        self._upgrade_battle_items(sid, [
+            (db_id, data_id) for db_id, data_id in rows if _item_type_id(data_id, catalog) == BATTLE_ITEM
+        ])
+
+    def _upgrade_battle_items(self, sid: int, to_upgrade: list[tuple[int, int]]) -> None:
         if not to_upgrade:
             return
-        with self._write_tx():
-            self.db.executemany(
-                "UPDATE vd_inventory_items SET type_id=? WHERE sid=? AND item_db_id=? AND type_id=?",
-                [(BATTLE_ITEM, sid, db_id, ITEM_BASE) for db_id in to_upgrade],
+        # Flask creation already owns a transaction. An inventory query does not.
+        with nullcontext() if self.db.in_transaction else self._write_tx():
+            changed = self.db.executemany(
+                "UPDATE vd_inventory_items SET type_id=? WHERE sid=? AND item_db_id=? AND type_id=? AND data_id=?",
+                ((BATTLE_ITEM, sid, db_id, ITEM_BASE, data_id) for db_id, data_id in to_upgrade),
             )
+            if changed.rowcount != len(to_upgrade):
+                raise ValueError("Battle item changed during inventory migration")
 
     def query_owned_inventory(
         self,
@@ -491,8 +556,6 @@ class GameStateStore:
         item_catalog: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         self.require_owned_sid(uid, sid)
-        if item_catalog is not None:
-            self.normalize_battle_items(sid, item_catalog)
         rows = self.db.execute(
             "SELECT item_db_id, type_id, storage_type, data_id, amount, "
             "create_date_raw64, update_date_raw64, extra_json "
@@ -503,10 +566,25 @@ class GameStateStore:
             "SELECT 1 FROM vd_inventory_seeded WHERE sid=?", (sid,)
         ).fetchone()
         if rows or seeded is not None:
-            items = [_row_to_item_dict(r) for r in rows]
+            # Reuse the query rows. Migrate legacy types only after the full reply encodes.
+            items, to_upgrade = [], []
+            try:
+                for row in rows:
+                    item = _row_to_item_dict(row)
+                    if (row[1] == ITEM_BASE and item_catalog is not None
+                            and _item_type_id(row[3], item_catalog) == BATTLE_ITEM):
+                        item["type"] = ITEM_TYPE_BATTLE
+                        to_upgrade.append((row[0], row[3]))
+                    items.append(item)
+            except BusinessRejected:
+                response = encode_item_query_result(
+                    sid=sid, result_raw32=1, items=None, selector=1
+                )
+                return {"response": response, "items_count": None}
             response = encode_item_query_result(
                 sid=sid, result_raw32=0, items=items, selector=1
             )
+            self._upgrade_battle_items(sid, to_upgrade)
             return {"response": response, "items_count": len(items)}
         if not _table_exists(self.db, "local_inventory_snapshots"):
             response = encode_item_query_result(
@@ -525,9 +603,6 @@ class GameStateStore:
         return {"response": response, "items_count": len(decoded["items"])}
 
     def load_base_entry_fields(self, uid: int, sid: int) -> dict[str, bytes]:
-        cached = self._base_fields_cache.get(sid)
-        if cached is not None:
-            return cached
         row = self.db.execute(
             "SELECT uid, fields_json FROM vd_base_entry_fields WHERE sid=?", (sid,)
         ).fetchone()
@@ -540,9 +615,7 @@ class GameStateStore:
         raw = json.loads(row[1])
         if type(raw) is not dict or len(raw) != 22:
             raise ValueError("Incomplete base Entry fields")
-        fields = {k: bytes.fromhex(v) for k, v in raw.items()}
-        self._base_fields_cache[sid] = fields
-        return fields
+        return {k: bytes.fromhex(v) for k, v in raw.items()}
 
     def _seed_if_needed(self, uid: int, sid: int) -> None:
         if self.db.execute("SELECT 1 FROM vd_world_state WHERE sid=?", (sid,)).fetchone():
@@ -703,11 +776,11 @@ class GameStateStore:
         with self._write_tx():
             self._seed_if_needed(uid, sid)
             wrow = self.db.execute(
-                "SELECT level_id, epoch, pending_town_marker, town_baseline_pos "
+                "SELECT level_id, epoch, pending_town_marker, town_baseline_pos, active_retry_label "
                 "FROM vd_world_state WHERE sid=?",
                 (sid,),
             ).fetchone()
-            level_id, epoch, pending_marker, town_baseline_pos = wrow
+            level_id, epoch, pending_marker, town_baseline_pos, active_retry = wrow
             new_epoch = epoch + 1
             now = _now()
             self.db.execute(
@@ -723,21 +796,12 @@ class GameStateStore:
                 "FROM vd_story_state WHERE sid=?",
                 (sid,),
             ).fetchone()
-            camps = [
-                r[0]
-                for r in self.db.execute(
-                    "SELECT campsite_name FROM vd_campsite_activations WHERE sid=? ORDER BY level_id, campsite_name",
-                    (sid,),
-                ).fetchall()
-            ]
-            boss_retries = [
-                (int(r[0]), str(r[1]), int(r[2]), int(r[3]), int(r[4]))
-                for r in self.db.execute(
-                    "SELECT retry_boss_data_id, actor_label, state, retry_count, next_retry_ticks "
-                    "FROM vd_boss_retry_points WHERE sid=? ORDER BY level_id, actor_label",
-                    (sid,),
-                ).fetchall()
-            ]
+            camps = self.get_campsites(sid)
+            boss_retries = self.get_boss_retry_points(sid)
+            if active_retry is not None and (map_point_target_level(active_retry) != level_id or not any(
+                label == active_retry and count > 0 for _, label, _, count, _ in boss_retries
+            )):
+                raise ValueError("Active retry does not belong to the saved world")
         return {
             "sid": sid,
             "uid": uid,
@@ -753,11 +817,12 @@ class GameStateStore:
             "contents": list(json.loads(srow[4])),
             "campsites": camps,
             "boss_retry_infos": boss_retries,
+            "active_retry_label": active_retry,
         }
 
     def get_world_state(self, sid: int) -> dict[str, Any]:
         row = self.db.execute(
-            "SELECT level_id, epoch, pending_town_marker, town_baseline_pos, town_baseline_rev "
+            "SELECT level_id, epoch, pending_town_marker, town_baseline_pos, town_baseline_rev, mission_boss_jid "
             "FROM vd_world_state WHERE sid=?",
             (sid,),
         ).fetchone()
@@ -769,6 +834,7 @@ class GameStateStore:
             "pending_town_marker": row[2],
             "town_baseline_pos": row[3],
             "town_baseline_rev": int(row[4]),
+            "mission_boss_jid": row[5],
         }
 
     def get_latest_town_position(self, sid: int) -> bytes:
@@ -781,6 +847,14 @@ class GameStateStore:
         return self.db.execute(
             "SELECT town_baseline_pos FROM vd_world_state WHERE sid=?", (sid,)
         ).fetchone()[0]
+
+    def current_phase_status(self, sid: int) -> tuple[int, bool]:
+        row = self.db.execute(
+            "SELECT current_phase, current_done FROM vd_story_state WHERE sid=?", (sid,)
+        ).fetchone()
+        if row is None or row[1] not in (0, 1):
+            raise ValueError("Missing or invalid story phase")
+        return int(row[0]), bool(row[1])
 
     def get_story_state(self, sid: int) -> dict[str, Any]:
         row = self.db.execute(
@@ -806,32 +880,72 @@ class GameStateStore:
         pending = marker if lvl == 2001 else None
         with self._write_tx():
             wrow = self.db.execute(
-                "SELECT epoch, town_baseline_pos FROM vd_world_state WHERE sid=?",
-                (sid,),
+                "SELECT w.epoch, w.town_baseline_pos FROM vd_world_state w JOIN fw2_heads h ON h.sid=w.sid "
+                "WHERE w.sid=? AND h.session=? AND h.epoch=w.epoch AND h.level=w.level_id AND h.uid=w.uid",
+                (sid, session),
             ).fetchone()
+            if wrow is None:
+                raise ValueError("Level transition requires the current session and world head")
             new_epoch = int(wrow[0]) + 1
             now = _now()
             self.db.execute(
-                "UPDATE vd_world_state SET level_id=?, epoch=?, pending_town_marker=?, updated_utc=? WHERE sid=?",
+                "UPDATE vd_world_state SET level_id=?, epoch=?, pending_town_marker=?, "
+                "mission_boss_jid=NULL, active_retry_label=NULL, updated_utc=? WHERE sid=?",
                 (lvl, new_epoch, pending, now, sid),
             )
             self.db.execute(
                 "UPDATE fw2_heads SET session=?, level=?, epoch=? WHERE sid=?",
                 (session, lvl, new_epoch, sid),
             )
+            if marker in CAMP_LOCATIONS.get(lvl, ()):
+                self._visit_camp_in_tx(sid, lvl, marker, now, require_existing=True)
         return {"level_id": lvl, "epoch": new_epoch, "town_baseline_pos": wrow[1]}
+
+    def record_mission_events(
+        self, sid: int, level_id: int, epoch: int, jid: int, monster_id: int | None,
+        guide_ids: tuple[int, ...],
+    ) -> tuple[bool, list[dict[str, Any]]]:
+        """Save guides with the event, even after this visit's unique boss kill."""
+        if level_id not in MISSION_BOSSES or (monster_id is not None and MISSION_BOSSES[level_id] != monster_id):
+            raise BusinessRejected("Invalid mission event")
+        with self._write_tx():
+            if guide_ids:
+                if not self.db.execute(
+                    "SELECT 1 FROM vd_world_state WHERE sid=? AND level_id=? AND epoch=?", (sid, level_id, epoch)
+                ).fetchone():
+                    raise BusinessRejected("Stale mission visit")
+                self._record_complete_guides_in_tx(sid, guide_ids)
+            if monster_id is None:
+                return False, []
+            first = self.db.execute(
+                "UPDATE vd_world_state SET mission_boss_jid=?, updated_utc=? "
+                "WHERE sid=? AND level_id=? AND epoch=? AND mission_boss_jid IS NULL",
+                (jid, _now(), sid, level_id, epoch),
+            )
+            if not first.rowcount:
+                return False, []
+            self.db.execute(
+                "INSERT INTO vd_consumed_causes(sid, journal_event_id, kind) VALUES (?, ?, ?)",
+                (sid, jid, f"mission_boss_{level_id}_{monster_id}"),
+            )
+            return True, self._pass_progress_in_tx(sid, [(1, str(monster_id), 1)])
 
     def commit_town_return(self, sid: int, session: str, marker: str) -> dict[str, Any]:
         return self.commit_level_transition(sid, session, 2001, marker)
 
-    def save_position(self, sid: int, level_id: int, epoch: int, pos_bytes: bytes) -> dict[str, Any]:
+    def save_position(self, sid: int, level_id: int, epoch: int, pos_bytes: bytes, *, session: str) -> dict[str, Any]:
         with self._write_tx():
-            old = self.db.execute(
-                "SELECT position, revision FROM fw2_positions WHERE sid=? AND level_id=? AND epoch=?",
-                (sid, level_id, epoch),
+            head = self.db.execute(
+                "SELECT p.position,p.revision,w.pending_town_marker FROM vd_world_state w "
+                "JOIN fw2_heads h ON h.sid=w.sid AND h.uid=w.uid AND h.epoch=w.epoch AND h.level=w.level_id "
+                "LEFT JOIN fw2_positions p ON p.sid=w.sid AND p.level_id=w.level_id AND p.epoch=w.epoch "
+                "WHERE w.sid=? AND w.level_id=? AND w.epoch=? AND h.session=?",
+                (sid, level_id, epoch, session),
             ).fetchone()
-            changed = old is None or old[0] != pos_bytes
-            revision = 1 if old is None else int(old[1]) + int(changed)
+            if head is None:
+                raise ValueError("Position does not belong to the current world and session")
+            changed = head[0] != pos_bytes
+            revision = 1 if head[1] is None else int(head[1]) + int(changed)
             if changed:
                 self.db.execute(
                     "INSERT INTO fw2_positions(sid, level_id, epoch, position, revision) "
@@ -839,7 +953,7 @@ class GameStateStore:
                     "ON CONFLICT(sid, level_id, epoch) DO UPDATE SET position=excluded.position, revision=excluded.revision",
                     (sid, level_id, epoch, pos_bytes, revision),
                 )
-            if level_id == 2001:
+            if level_id == 2001 and head[2] is not None:
                 self.db.execute(
                     "UPDATE vd_world_state SET pending_town_marker=NULL, updated_utc=? "
                     "WHERE sid=? AND pending_town_marker IS NOT NULL",
@@ -876,74 +990,136 @@ class GameStateStore:
             is not None
         )
 
-    def unlock_contents(self, sid: int, content_ids: list[int]) -> list[int]:
-        targets = [int(cid) for cid in content_ids if int(cid) > 0]
-        if not targets:
-            return []
+    def unlock_contents(self, sid: int, content_ids: list[int], *, restore_flask=False):
+        """Restore prior milestones without preventing Entry when an old bag is full."""
         with self._write_tx():
-            row = self.db.execute(
-                "SELECT contents_json FROM vd_story_state WHERE sid=?", (sid,)
-            ).fetchone()
-            if row is None:
-                return []
-            contents = list(json.loads(row[0]))
-            existing = set(contents)
-            added: list[int] = []
-            for cid in targets:
-                if cid not in existing:
-                    contents.append(cid)
-                    existing.add(cid)
-                    added.append(cid)
-            if not added:
-                return []
-            self.db.execute(
-                "UPDATE vd_story_state SET contents_json=?, updated_utc=? WHERE sid=?",
-                (json.dumps(contents, separators=(",", ":")), _now(), sid),
-            )
-            return added
+            if restore_flask or 6 in content_ids:
+                flask = self._ensure_flovian_flask_in_tx(sid)
+                if flask is None:
+                    content_ids = [cid for cid in content_ids if cid != 6]
+            else:
+                flask = None
+            added = self._unlock_contents_in_tx(sid, content_ids) if content_ids else []
+            return added, flask
+
+    def _unlock_contents_in_tx(self, sid: int, targets: list[int] | tuple[int, ...]) -> list[int]:
+        row = self.db.execute(
+            "SELECT contents_json FROM vd_story_state WHERE sid=?", (sid,)
+        ).fetchone()
+        if row is None:
+            return []
+        contents = list(json.loads(row[0]))
+        existing = set(contents)
+        added: list[int] = []
+        for cid in targets:
+            if cid not in existing:
+                contents.append(cid)
+                existing.add(cid)
+                added.append(cid)
+        if not added:
+            return []
+        self.db.execute(
+            "UPDATE vd_story_state SET contents_json=?, updated_utc=? WHERE sid=?",
+            (json.dumps(contents, separators=(",", ":")), _now(), sid),
+        )
+        return added
 
     def unlock_content_8(self, sid: int) -> bool:
-        return bool(self.unlock_contents(sid, [8]))
+        return bool(self.unlock_contents(sid, [8])[0])
 
-    def commit_goals_complete(
-        self,
-        sid: int,
-        phase_id: int,
-        goal_ids: list[int] | tuple[int, ...],
-        jid: int,
-        phase_goal_ids: list[int] | tuple[int, ...],
-    ) -> tuple[list[tuple[int, int, bool, int]], bool]:
-        """Atomically mark one or more active goals completed within a single transaction."""
-        targets = [int(g) for g in dict.fromkeys(int(x) for x in goal_ids)]
-        if not targets:
-            raise ValueError("No goal IDs provided for completion")
+    def commit_goal_events(
+        self, sid: int, jid: int, *, phase_id: int | None = None,
+        goal_ids: list[int] | tuple[int, ...] = (), phase_goal_ids: list[int] | tuple[int, ...] = (),
+        killed: tuple[int, ...] = (), retry: tuple[str, int] | None = None,
+        pickup: tuple[int, int, str] | None = None, normal_count: int = 0,
+        camp: tuple[int, str, str | None] | None = None,
+        guide_ids: tuple[int, ...] = (), guide_unlocks: tuple[int, ...] = (),
+    ) -> tuple[list[tuple[int, int, bool, int]], bool, list[dict[str, Any]], tuple | None, tuple | None, bool, list[int]]:
+        """Persist the effects of a single accepted goal frame before its first reply."""
+        targets = list(dict.fromkeys(int(g) for g in goal_ids))
+        if bool(targets) != (phase_id is not None):
+            raise ValueError("Story goals require an active phase")
         with self._write_tx():
-            row = self.db.execute(
-                "SELECT current_phase, current_done, goals_json FROM vd_story_state WHERE sid=?",
-                (sid,),
-            ).fetchone()
-            if row is None or int(row[0]) != phase_id or int(row[1]) != 0:
-                raise ValueError("Current phase is not pending completion")
-            goals = [list(g) for g in json.loads(row[2])]
-            by_id = {int(g[0]): g for g in goals}
-            for gid in targets:
-                g = by_id.get(gid)
-                if g is None:
-                    raise ValueError("Active goal missing from story state")
-                g[1] = 1
-                g[2] = True
-            done_set = {int(g[0]) for g in goals if bool(g[2])}
-            all_done = all(int(gid) in done_set for gid in phase_goal_ids)
-            for gid in targets:
+            goals, all_done = [], False
+            if targets:
+                goals, all_done = self._complete_goals_in_tx(sid, phase_id, targets, jid, phase_goal_ids)
+            elif killed and not retry:
                 self.db.execute(
-                    "INSERT OR IGNORE INTO vd_consumed_causes(sid, journal_event_id, kind) VALUES (?, ?, ?)",
-                    (sid, jid, f"complete_{phase_id}_{gid}"),
+                    "INSERT INTO vd_consumed_causes(sid,journal_event_id,kind) VALUES (?,?,?)",
+                    (sid, jid, "field_boss_" + "_".join(map(str, killed))),
                 )
+            if retry:
+                label, epoch = retry
+                self._end_retry_in_tx(sid, label, epoch)
+                boss = RETRY_BOSSES[label][1]
+                if not targets:
+                    self.db.execute(
+                        "INSERT INTO vd_consumed_causes(sid, journal_event_id, kind) VALUES (?, ?, ?)",
+                        (sid, jid, f"retry_boss_{boss}"),
+                    )
+                killed = tuple(dict.fromkeys((*killed, boss)))
+            actions = [(1, str(mid), 1) for mid in killed]
+            if normal_count:
+                actions.append((16, "Normal", normal_count))
+            if all_done:
+                actions.append((11, str(phase_id), 1))
+            loot = self._collect_loot_in_tx(sid, *pickup, jid, actions) if pickup else None
+            # A newly collected item settles all actions once, including any point-item update.
+            items = self._pass_progress_in_tx(sid, actions) if loot is None else []
+            milestone = None
+            if all_done and phase_id in PHASE_CLEAR_CONTENT_UNLOCKS:
+                added = self._unlock_contents_in_tx(sid, list(PHASE_CLEAR_CONTENT_UNLOCKS[phase_id]))
+                flask = self._ensure_flovian_flask_in_tx(sid) if 6 in added else None
+                if 6 in added and flask is None:
+                    raise BusinessRejected("No space for the story flask")
+                milestone = (added, flask)
+            created = False
+            if camp is not None:
+                level_id, name, receipt = camp
+                created = self._visit_camp_in_tx(sid, level_id, name, _now(), require_existing=False, receipt=receipt)
+            if guide_ids:
+                self._record_complete_guides_in_tx(sid, guide_ids)
+            added_guides = self._unlock_contents_in_tx(sid, guide_unlocks) if guide_unlocks else []
+            return goals, all_done, items, loot, milestone, created, added_guides
+
+    def _complete_goals_in_tx(self, sid, phase_id, targets, jid, phase_goal_ids):
+        row = self.db.execute(
+            "SELECT current_phase, current_done, goals_json, stories_json FROM vd_story_state WHERE sid=?",
+            (sid,),
+        ).fetchone()
+        if row is None or int(row[0]) != phase_id or int(row[1]) != 0:
+            raise ValueError("Current phase is not pending completion")
+        goals = [list(g) for g in json.loads(row[2])]
+        by_id = {int(g[0]): g for g in goals}
+        for gid in targets:
+            g = by_id.get(gid)
+            if g is None or g[2] or gid not in phase_goal_ids:
+                raise ValueError("Goal is missing, already completed or outside the current phase")
+            g[1] = 1
+            g[2] = True
+        done_set = {int(g[0]) for g in goals if bool(g[2])}
+        all_done = all(int(gid) in done_set for gid in phase_goal_ids)
+        self.db.execute(
+            "INSERT INTO vd_consumed_causes(sid, journal_event_id, kind) VALUES (?, ?, ?)",
+            (sid, jid, f"complete_{phase_id}_" + "_".join(map(str, targets))),
+        )
+        if all_done and phase_id == FINAL_PHASE:
+            stories = json.loads(row[3])
+            for story in stories:
+                if story == [110112, 1, FINAL_PHASE]:
+                    story[1] = 2
+                    break
+            else:
+                raise ValueError("Missing active terminal story")
             self.db.execute(
-                "UPDATE vd_story_state SET current_done=?, goals_json=?, updated_utc=? WHERE sid=?",
-                (1 if all_done else 0, json.dumps(goals, separators=(",", ":")), _now(), sid),
+                "UPDATE vd_story_state SET stories_json=? WHERE sid=?",
+                (json.dumps(stories, separators=(",", ":")), sid),
             )
-            return [tuple(g) for g in goals], all_done
+        self.db.execute(
+            "UPDATE vd_story_state SET current_done=?, goals_json=?, updated_utc=? WHERE sid=?",
+            (1 if all_done else 0, json.dumps(goals, separators=(",", ":")), _now(), sid),
+        )
+        return [tuple(g) for g in goals], all_done
 
     def commit_goal_complete(
         self,
@@ -953,7 +1129,10 @@ class GameStateStore:
         jid: int,
         phase_goal_ids: list[int] | tuple[int, ...],
     ) -> tuple[list[tuple[int, int, bool, int]], bool]:
-        return self.commit_goals_complete(sid, phase_id, (goal_id,), jid, phase_goal_ids)
+        goals, done, *_ = self.commit_goal_events(
+            sid, jid, phase_id=phase_id, goal_ids=(goal_id,), phase_goal_ids=phase_goal_ids,
+        )
+        return goals, done
 
     def commit_phase_complete(
         self, sid: int, phase_id: int, goal_id: int, jid: int
@@ -1043,25 +1222,14 @@ class GameStateStore:
 
     def reserve_story_handoff(self, sid: int, from_story: int = 110102, to_story: int = 110103) -> bool:
         with self._write_tx():
-            existing = self.db.execute(
-                "SELECT frames_sent, outcome FROM vd_story_handoffs WHERE sid=? AND from_story=?",
-                (sid, from_story),
-            ).fetchone()
-            if existing is not None:
-                if existing[1] == "sent" or int(existing[0] or 0) > 0:
-                    return False
-                self.db.execute(
-                    "UPDATE vd_story_handoffs SET to_story=?, frames_sent=0, outcome='uncertain', "
-                    "error_type=NULL, outcome_utc=NULL WHERE sid=? AND from_story=?",
-                    (to_story, sid, from_story),
-                )
-                return True
-            self.db.execute(
+            # A failed first send can have delivered bytes. Entry reconciles
+            # that handoff without reserving it again or rewriting the receipt.
+            return self.db.execute(
                 "INSERT INTO vd_story_handoffs(sid, from_story, to_story, frames_sent, outcome, "
-                "error_type, created_utc, outcome_utc) VALUES (?, ?, ?, 0, 'uncertain', NULL, ?, NULL)",
+                "error_type, created_utc, outcome_utc) VALUES (?, ?, ?, 0, 'uncertain', NULL, ?, NULL) "
+                "ON CONFLICT(sid, from_story) DO NOTHING",
                 (sid, from_story, to_story, _now()),
-            )
-            return True
+            ).rowcount == 1
 
     def _advance_story_handoff_in_tx(
         self,
@@ -1126,11 +1294,10 @@ class GameStateStore:
         now = _now()
         with self._write_tx():
             existing = self.db.execute(
-                "SELECT frames_sent, outcome, to_story FROM vd_story_handoffs "
-                "WHERE sid=? AND from_story=?",
+                "SELECT to_story FROM vd_story_handoffs WHERE sid=? AND from_story=?",
                 (sid, from_story),
             ).fetchone()
-            if existing is not None and int(existing[2]) != int(to_story):
+            if existing is not None and int(existing[0]) != int(to_story):
                 return False
             advanced = self._advance_story_handoff_in_tx(
                 sid,
@@ -1149,14 +1316,7 @@ class GameStateStore:
                     "error_type, created_utc, outcome_utc) VALUES (?, ?, ?, 0, 'uncertain', 'entry_reconciled', ?, ?)",
                     (sid, from_story, to_story, now, now),
                 )
-            elif existing[1] == "uncertain" and int(existing[0] or 0) == 0:
-                self.db.execute(
-                    "UPDATE vd_story_handoffs SET error_type='entry_reconciled', outcome_utc=? "
-                    "WHERE sid=? AND from_story=? AND to_story=? AND outcome='uncertain' AND frames_sent=0",
-                    (now, sid, from_story, to_story),
-                )
-            # For uncertain + frames_sent > 0 (e.g. frames_sent == 1), preserve the original
-            # delivery audit row intact while allowing Entry to sync the reconciled story state.
+            # Preserve any existing receipt, including a failed first frame.
             return True
 
     def finalize_story_handoff(
@@ -1174,26 +1334,22 @@ class GameStateStore:
         outcome = "sent" if frames_sent == 2 else "uncertain"
         now = _now()
         with self._write_tx():
-            self.db.execute(
+            claimed = self.db.execute(
                 "UPDATE vd_story_handoffs SET frames_sent=?, outcome=?, error_type=?, outcome_utc=? "
-                "WHERE sid=? AND from_story=? AND to_story=? AND outcome!='sent'",
+                "WHERE sid=? AND from_story=? AND to_story=? AND outcome='uncertain' "
+                "AND frames_sent=0 AND error_type IS NULL AND outcome_utc IS NULL",
                 (frames_sent, outcome, error_type, now, sid, from_story, to_story),
-            )
-            if outcome == "sent":
-                self._advance_story_handoff_in_tx(
-                    sid,
-                    from_story,
-                    from_phase=from_phase,
-                    to_story=to_story,
-                    to_phase=to_phase,
-                    to_goal_ids=to_goal_ids,
-                    now=now,
-                )
+            ).rowcount
+            if claimed != 1:
+                raise ValueError("Story handoff missing or already finalized")
+            if outcome == "sent" and not self._advance_story_handoff_in_tx(
+                sid, from_story, from_phase=from_phase, to_story=to_story,
+                to_phase=to_phase, to_goal_ids=to_goal_ids, now=now,
+            ):
+                raise ValueError("Completed handoff no longer matches the active phase")
         return outcome
 
-    def reserve_campsite_rpc(
-        self, sid: int, level_id: int, campsite_name: str, network_id: int
-    ) -> str:
+    def reserve_campsite_rpc(self, sid: int, level_id: int, network_id: int) -> str:
         import uuid
 
         receipt_ref = uuid.uuid4().hex
@@ -1203,16 +1359,7 @@ class GameStateStore:
                 "INSERT INTO vd_campsite_rpcs(receipt_ref, sid, level_id, campsite_name, "
                 "network_id, outcome, error_type, created_utc, outcome_utc) "
                 "VALUES (?, ?, ?, ?, ?, 'uncertain', NULL, ?, NULL)",
-                (receipt_ref, sid, level_id, campsite_name, network_id, now),
-            )
-            self.db.execute(
-                "DELETE FROM vd_campsite_activations WHERE sid=? AND level_id=? AND campsite_name=?",
-                (sid, level_id, campsite_name),
-            )
-            self.db.execute(
-                "INSERT INTO vd_campsite_activations(sid, level_id, campsite_name, created_utc) "
-                "VALUES (?, ?, ?, ?)",
-                (sid, level_id, campsite_name, now),
+                (receipt_ref, sid, level_id, "", network_id, now),
             )
         return receipt_ref
 
@@ -1227,25 +1374,63 @@ class GameStateStore:
             )
         return outcome
 
-    def record_campsite_activation(self, sid: int, level_id: int, campsite_name: str) -> None:
+    def _visit_camp_in_tx(
+        self, sid: int, level_id: int, name: str, now: str, *, require_existing: bool, receipt: str | None = None
+    ) -> bool:
+        if name not in CAMP_LOCATIONS.get(level_id, ()):
+            raise ValueError("Unknown campsite for this level")
+        if receipt:
+            bound = self.db.execute(
+                "UPDATE vd_campsite_rpcs SET campsite_name=? WHERE receipt_ref=? AND sid=? AND level_id=? "
+                "AND outcome='sent' AND campsite_name=''",
+                (name, receipt, sid, level_id),
+            )
+            if bound.rowcount != 1:
+                raise ValueError("Campsite receipt is not pending a name")
+        visited = self.db.execute(
+            "UPDATE vd_campsite_activations SET created_utc=? WHERE sid=? AND level_id=? AND campsite_name=?",
+            (now, sid, level_id, name),
+        )
+        if visited.rowcount:
+            return False
+        if require_existing:
+            raise ValueError("Travel requires an activated campsite")
+        self.db.execute(
+            "INSERT INTO vd_campsite_activations(sid, level_id, campsite_name, created_utc) VALUES (?, ?, ?, ?)",
+            (sid, level_id, name, now),
+        )
+        return True
+
+    def record_campsite_activation(
+        self, sid: int, level_id: int, campsite_name: str, *,
+        receipt: str | None = None, require_existing: bool = False,
+    ) -> bool:
         with self._write_tx():
-            self.db.execute(
-                "DELETE FROM vd_campsite_activations WHERE sid=? AND level_id=? AND campsite_name=?",
-                (sid, level_id, campsite_name),
-            )
-            self.db.execute(
-                "INSERT INTO vd_campsite_activations(sid, level_id, campsite_name, created_utc) "
-                "VALUES (?, ?, ?, ?)",
-                (sid, level_id, campsite_name, _now()),
-            )
+            return self._visit_camp_in_tx(sid, level_id, campsite_name, _now(),
+                                          require_existing=require_existing, receipt=receipt)
+
+    def get_campsites(self, sid: int) -> list[str]:
+        return [name for level, name in self.db.execute(
+            "SELECT level_id, campsite_name FROM vd_campsite_activations WHERE sid=? ORDER BY level_id, campsite_name",
+            (sid,),
+        ) if name in CAMP_LOCATIONS.get(level, ())]
 
     def get_latest_campsite(self, sid: int, level_id: int) -> str | None:
-        row = self.db.execute(
+        rows = self.db.execute(
             "SELECT campsite_name FROM vd_campsite_activations "
-            "WHERE sid=? AND level_id=? ORDER BY rowid DESC LIMIT 1",
+            "WHERE sid=? AND level_id=? ORDER BY created_utc DESC, rowid DESC",
             (sid, level_id),
-        ).fetchone()
-        return None if row is None else str(row[0])
+        )
+        return next((name for name, in rows if name in CAMP_LOCATIONS.get(level_id, ())), None)
+
+    def enter_campsite(self, sid: int, level_id: int, name: str) -> list[dict[str, Any]]:
+        with self._write_tx():
+            if not self.db.execute(
+                "SELECT 1 FROM vd_campsite_activations WHERE sid=? AND level_id=? AND campsite_name=?",
+                (sid, level_id, name),
+            ).fetchone():
+                raise BusinessRejected("Campsite has not been activated")
+            return self._pass_progress_in_tx(sid, [(27, "", 1)])
 
     def _seed_inventory_if_needed(self, sid: int) -> None:
         if self.db.execute(
@@ -1316,23 +1501,80 @@ class GameStateStore:
             (sid, _now()),
         )
 
-    def _next_item_db_id(self, sid: int) -> int:
+    def _reserve_item_ids_in_tx(self, sid: int, count: int = 1) -> int | None:
+        """Reserve a contiguous range, keeping deleted IDs retired and the bag encodable."""
+        if count < 1 or not self.db.in_transaction:
+            raise ValueError("Item IDs require a positive count in a write transaction")
         row = self.db.execute(
-            "SELECT COALESCE(MAX(item_db_id), 0) FROM vd_inventory_items WHERE sid=?",
-            (sid,),
+            "INSERT INTO vd_item_seq(sid,next_db_id) "
+            "SELECT :sid, COALESCE(MAX(item_db_id),0)+1+:count FROM vd_inventory_items "
+            "WHERE sid=:sid HAVING COUNT(*)+:count <= :capacity "
+            "ON CONFLICT(sid) DO UPDATE SET next_db_id=max(next_db_id+:count,excluded.next_db_id) "
+            "RETURNING next_db_id-:count",
+            {"sid": sid, "count": count, "capacity": MAX_INVENTORY_ITEMS},
         ).fetchone()
-        seq_row = self.db.execute(
-            "SELECT next_db_id FROM vd_item_seq WHERE sid=?", (sid,)
-        ).fetchone()
-        next_id = max(int(row[0]) + 1, 1 if seq_row is None else int(seq_row[0]))
-        self.db.execute(
-            "INSERT INTO vd_item_seq(sid, next_db_id) VALUES (?, ?) "
-            "ON CONFLICT(sid) DO UPDATE SET next_db_id=excluded.next_db_id",
-            (sid, next_id + 1),
-        )
-        return next_id
+        return None if row is None else row[0]
 
-    def grant_items(
+    def _collect_loot_in_tx(self, sid: int, level_id: int, epoch: int, label: str, jid: int, actions):
+        point = LOOT_OBJECTS.get(label)
+        if point is None or point[0] != level_id:
+            return None
+        first = self.db.execute(
+            "INSERT INTO vd_collected_loot(sid, level_id, actor_label, journal_event_id) "
+            "SELECT sid, level_id, ?, ? FROM vd_world_state WHERE sid=? AND level_id=? AND epoch=? "
+            "ON CONFLICT(sid, level_id, actor_label) DO NOTHING",
+            (label, jid, sid, level_id, epoch),
+        )
+        if not first.rowcount:
+            return None
+        grants = ()
+        if level_id == 1001:
+            count, = self.db.execute(
+                "SELECT count(*) FROM vd_collected_loot WHERE sid=? AND level_id=?", (sid, level_id)
+            ).fetchone()
+            grants = RUINS_LOOT_ROTATION[(count - 1) % len(RUINS_LOOT_ROTATION)]
+        # A recorded Ice Valley pickup counts toward exploration. It does not
+        # imply that any unverified snow-specific item reward was settled.
+        actions.append((20, str(level_id), 1))
+        return self._grant_drops_in_tx(sid, grants, actions)
+
+    def grant_ruins_drop(self, sid: int, epoch: int, jid: int):
+        # Advance the existing local drop rotation only when all rewards commit.
+        # Legacy profiles have no durable counter. Do not infer it from unrelated kills.
+        with self._write_tx():
+            row = self.db.execute(
+                "UPDATE vd_world_state SET ruins_drop_count=ruins_drop_count+1, updated_utc=? "
+                "WHERE sid=? AND level_id=1001 AND epoch=? AND active_retry_label IS NULL "
+                "RETURNING ruins_drop_count", (_now(), sid, epoch),
+            ).fetchone()
+            if row is None:
+                raise ValueError("Ruins drop no longer belongs to the active world")
+            self.db.execute(
+                "INSERT INTO vd_consumed_causes(sid,journal_event_id,kind) VALUES (?,?,?)",
+                (sid, jid, "ruins_drop"),
+            )
+            grants = MONSTER_LOOT_ROTATION[(row[0] - 1) % len(MONSTER_LOOT_ROTATION)]
+            previous = self.get_account_exp(sid)
+            # Account XP has a single level cap. Never spill into a second
+            # inventory stack or adjust an existing over-cap save downwards.
+            room = ACCOUNT_MAX_EXP - previous
+            grants = [(did, min(amount, room) if did == ITEM_ACCOUNT_EXP else amount)
+                      for did, amount in grants if did != ITEM_ACCOUNT_EXP or room > 0]
+            changed, rewards, unlocked = self._grant_drops_in_tx(sid, grants, [])
+            current = previous + rewards[STORAGE_INVENTORY].get(ITEM_ACCOUNT_EXP, 0)
+            return changed, rewards, unlocked, self._level_for_exp(previous), self._level_for_exp(current)
+
+    def _grant_drops_in_tx(self, sid, grants, actions):
+        changed, rewards, unlocked = [], {}, []
+        if grants:
+            changed, rewards = self._grant_items_in_tx(sid, grants, self.item_catalog)
+            if ITEM_ABILITY_POINT in rewards.get(STORAGE_INVENTORY, {}):
+                unlocked = self._unlock_contents_in_tx(sid, [9])
+            actions.extend((23, str(did), count) for did, count in grants)
+        changed.extend(self._pass_progress_in_tx(sid, actions))
+        return changed, rewards, unlocked
+
+    def _grant_items_in_tx(
         self,
         sid: int,
         grants: list[tuple[int, int]],
@@ -1342,83 +1584,83 @@ class GameStateStore:
         now = _now_toz_ticks()
         changed_by_id: dict[int, dict[str, Any]] = {}
         rewards_group: dict[int, int] = {}
-        with self._write_tx():
-            self._seed_inventory_if_needed(sid)
-            for raw_data_id, raw_amount in grants:
-                data_id = int(raw_data_id)
-                remaining = int(raw_amount)
-                if remaining <= 0:
-                    raise ValueError("Grant amount must be positive")
-                meta = catalog.get(str(data_id), {})
-                max_amt = int(meta.get("max_amount", 9999))
+        self._seed_inventory_if_needed(sid)
+        for raw_data_id, raw_amount in grants:
+            data_id = int(raw_data_id)
+            remaining = int(raw_amount)
+            if remaining <= 0:
+                raise ValueError("Grant amount must be positive")
+            meta = catalog.get(str(data_id))
+            if not meta:
+                raise BusinessRejected("Missing item definition")
+            max_amt = int(meta["max_amount"])
+            if max_amt <= 0:
+                max_amt = 1
+            if storage_type == STORAGE_WAREHOUSE:
+                max_amt = int(meta.get("max_storage_amount", max_amt))
                 if max_amt <= 0:
-                    max_amt = 1
-                if storage_type == STORAGE_WAREHOUSE:
-                    max_amt = int(meta.get("max_storage_amount", max_amt))
-                    if max_amt <= 0:
-                        raise ValueError("Item cannot be placed in warehouse")
-                target_type = _item_type_id(data_id, catalog)
-                existing_rows = self.db.execute(
-                    "SELECT item_db_id, type_id, storage_type, data_id, amount, "
-                    "create_date_raw64, update_date_raw64, extra_json "
-                    "FROM vd_inventory_items "
-                    "WHERE sid=? AND storage_type=? AND data_id=? AND type_id=? AND amount<? "
-                    "ORDER BY item_db_id",
-                    (sid, storage_type, data_id, target_type, max_amt),
-                ).fetchall()
-                for row in existing_rows:
-                    if remaining <= 0:
-                        break
-                    db_id = int(row[0])
-                    cur_amt = int(row[4])
-                    delta = min(remaining, max_amt - cur_amt)
-                    if delta <= 0:
-                        continue
-                    new_amt = cur_amt + delta
-                    self.db.execute(
-                        "UPDATE vd_inventory_items SET amount=?, update_date_raw64=? "
-                        "WHERE sid=? AND item_db_id=?",
-                        (new_amt, now, sid, db_id),
-                    )
-                    item = _row_to_item_dict(row)
-                    item["amount"] = new_amt
-                    item["update_date_raw64"] = now
-                    changed_by_id[db_id] = item
-                    remaining -= delta
-                while remaining > 0:
-                    inv_count = int(
-                        self.db.execute(
-                            "SELECT COUNT(*) FROM vd_inventory_items WHERE sid=?",
-                            (sid,),
-                        ).fetchone()[0]
-                    )
-                    if inv_count >= 1024:
-                        raise ValueError("Inventory capacity limit exceeded (MAX_ENTRIES=1024)")
-                    chunk = min(remaining, max_amt)
-                    db_id = self._next_item_db_id(sid)
-                    extra = _default_outfit_extra() if target_type == OUTFIT_ITEM else None
-                    extra_str = None if extra is None else json.dumps(extra, separators=(",", ":"))
-                    self.db.execute(
-                        "INSERT INTO vd_inventory_items("
-                        "sid, item_db_id, type_id, storage_type, data_id, amount, "
-                        "create_date_raw64, update_date_raw64, extra_json) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (sid, db_id, target_type, storage_type, data_id, chunk, now, now, extra_str),
-                    )
-                    entry = {
-                        "type": _TYPE_ID_TO_STR[target_type],
-                        "item_db_id": db_id,
-                        "storage_type_raw32": storage_type,
-                        "data_id": data_id,
-                        "amount": chunk,
-                        "create_date_raw64": now,
-                        "update_date_raw64": now,
-                    }
-                    if extra is not None:
-                        entry.update(extra)
-                    changed_by_id[db_id] = entry
-                    remaining -= chunk
-                rewards_group[data_id] = rewards_group.get(data_id, 0) + int(raw_amount)
+                    raise ValueError("Item cannot be placed in warehouse")
+            target_type = _item_type_id(data_id, catalog)
+            if target_type == OUTFIT_ITEM:
+                max_amt = 1
+            existing_rows = [] if max_amt == 1 else self.db.execute(
+                "SELECT item_db_id, type_id, storage_type, data_id, amount, "
+                "create_date_raw64, update_date_raw64, extra_json "
+                "FROM vd_inventory_items "
+                "WHERE sid=? AND storage_type=? AND data_id=? AND type_id=? AND amount<? "
+                "ORDER BY item_db_id",
+                (sid, storage_type, data_id, target_type, max_amt),
+            ).fetchall()
+            for row in existing_rows:
+                if remaining <= 0:
+                    break
+                db_id = int(row[0])
+                cur_amt = int(row[4])
+                delta = min(remaining, max_amt - cur_amt)
+                if delta <= 0:
+                    continue
+                new_amt = cur_amt + delta
+                self.db.execute(
+                    "UPDATE vd_inventory_items SET amount=?, update_date_raw64=? "
+                    "WHERE sid=? AND item_db_id=?",
+                    (new_amt, now, sid, db_id),
+                )
+                item = _row_to_item_dict(row)
+                item["amount"] = new_amt
+                item["update_date_raw64"] = now
+                changed_by_id[db_id] = item
+                remaining -= delta
+            batches = (remaining + max_amt - 1) // max_amt
+            if batches:
+                first = self._reserve_item_ids_in_tx(sid, batches)
+                if first is None:
+                    raise BusinessRejected("Inventory capacity limit exceeded")
+            for offset in range(batches):
+                chunk = min(remaining, max_amt)
+                db_id = first + offset
+                extra = _default_outfit_extra() if target_type == OUTFIT_ITEM else None
+                extra_str = None if extra is None else json.dumps(extra, separators=(",", ":"))
+                self.db.execute(
+                    "INSERT INTO vd_inventory_items("
+                    "sid, item_db_id, type_id, storage_type, data_id, amount, "
+                    "create_date_raw64, update_date_raw64, extra_json) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (sid, db_id, target_type, storage_type, data_id, chunk, now, now, extra_str),
+                )
+                entry = {
+                    "type": _TYPE_ID_TO_STR[target_type],
+                    "item_db_id": db_id,
+                    "storage_type_raw32": storage_type,
+                    "data_id": data_id,
+                    "amount": chunk,
+                    "create_date_raw64": now,
+                    "update_date_raw64": now,
+                }
+                if extra is not None:
+                    entry.update(extra)
+                changed_by_id[db_id] = entry
+                remaining -= chunk
+            rewards_group[data_id] = rewards_group.get(data_id, 0) + int(raw_amount)
         rewards = {storage_type: rewards_group} if rewards_group else {}
         return list(changed_by_id.values()), rewards
 
@@ -1427,62 +1669,69 @@ class GameStateStore:
     ) -> dict[str, Any] | None:
         if item_db_id < 0 or item_db_id >= (1 << 63):
             return None
-        now = _now_toz_ticks()
         with self._write_tx():
-            self._seed_inventory_if_needed(sid)
-            row = self.db.execute(
-                "SELECT item_db_id, type_id, storage_type, data_id, amount, "
-                "create_date_raw64, update_date_raw64, extra_json "
-                "FROM vd_inventory_items WHERE sid=? AND item_db_id=?",
-                (sid, item_db_id),
-            ).fetchone()
-            if row is None:
-                return None
-            type_id = int(row[1])
-            storage_type = int(row[2])
-            data_id = int(row[3])
-            cur_amt = int(row[4])
-            if (
-                amount <= 0
-                or cur_amt < amount
-                or storage_type != STORAGE_INVENTORY
-                or type_id == OUTFIT_ITEM
-            ):
-                return {
-                    "ok": False,
-                    "result": 1,
-                    "item_data_id": data_id,
-                    "changed": [],
-                    "deleted": [],
-                }
-            new_amt = cur_amt - amount
-            if new_amt == 0 and data_id != ITEM_FLOVIAN_FLASK:
-                self.db.execute(
-                    "DELETE FROM vd_inventory_items WHERE sid=? AND item_db_id=?",
-                    (sid, item_db_id),
-                )
-                return {
-                    "ok": True,
-                    "result": 0,
-                    "item_data_id": data_id,
-                    "changed": [],
-                    "deleted": [int(item_db_id)],
-                }
+            return self._consume_item_in_tx(sid, item_db_id, amount, battle_only=True)
+
+    def _consume_item_in_tx(
+        self, sid: int, item_db_id: int, amount: int, *, battle_only: bool = False
+    ) -> dict[str, Any] | None:
+        now = _now_toz_ticks()
+        self._seed_inventory_if_needed(sid)
+        row = self.db.execute(
+            "SELECT item_db_id, type_id, storage_type, data_id, amount, "
+            "create_date_raw64, update_date_raw64, extra_json "
+            "FROM vd_inventory_items WHERE sid=? AND item_db_id=?",
+            (sid, item_db_id),
+        ).fetchone()
+        if row is None:
+            return None
+        type_id = int(row[1])
+        storage_type = int(row[2])
+        data_id = int(row[3])
+        cur_amt = int(row[4])
+        if (
+            amount <= 0
+            or cur_amt < amount
+            or storage_type != STORAGE_INVENTORY
+            or type_id == OUTFIT_ITEM
+            or (battle_only and type_id != BATTLE_ITEM)
+        ):
+            return {
+                "ok": False,
+                "result": 1,
+                "item_data_id": data_id,
+                "changed": [],
+                "deleted": [],
+            }
+        new_amt = cur_amt - amount
+        progress = self._pass_progress_in_tx(sid, [(24, str(data_id), amount)])
+        if new_amt == 0 and data_id != ITEM_FLOVIAN_FLASK:
             self.db.execute(
-                "UPDATE vd_inventory_items SET amount=?, update_date_raw64=? "
-                "WHERE sid=? AND item_db_id=?",
-                (new_amt, now, sid, item_db_id),
+                "DELETE FROM vd_inventory_items WHERE sid=? AND item_db_id=?",
+                (sid, item_db_id),
             )
-            item = _row_to_item_dict(row)
-            item["amount"] = new_amt
-            item["update_date_raw64"] = now
             return {
                 "ok": True,
                 "result": 0,
                 "item_data_id": data_id,
-                "changed": [item],
-                "deleted": [],
+                "changed": progress,
+                "deleted": [int(item_db_id)],
             }
+        self.db.execute(
+            "UPDATE vd_inventory_items SET amount=?, update_date_raw64=? "
+            "WHERE sid=? AND item_db_id=?",
+            (new_amt, now, sid, item_db_id),
+        )
+        item = _row_to_item_dict(row)
+        item["amount"] = new_amt
+        item["update_date_raw64"] = now
+        return {
+            "ok": True,
+            "result": 0,
+            "item_data_id": data_id,
+            "changed": [item, *progress],
+            "deleted": [],
+        }
 
     def move_item(
         self,
@@ -1507,79 +1756,81 @@ class GameStateStore:
             ).fetchone()
             if row is None:
                 return {"ok": False, "result": 1, "changed": [], "deleted": []}
-            type_id = int(row[1])
-            src_storage = int(row[2])
-            data_id = int(row[3])
-            cur_amt = int(row[4])
-            if src_storage == to_storage or cur_amt < amount:
+            return self._move_item_in_tx(sid, row, to_storage, amount, catalog, now)
+
+    def _move_item_in_tx(self, sid, row, to_storage, amount, catalog, now):
+        item_db_id = row[0]
+        type_id = int(row[1])
+        src_storage = int(row[2])
+        data_id = int(row[3])
+        cur_amt = int(row[4])
+        if src_storage == to_storage or cur_amt < amount:
+            return {"ok": False, "result": 1, "changed": [], "deleted": []}
+        ex = None
+        if type_id == OUTFIT_ITEM and row[7] is not None:
+            try:
+                ex = json.loads(row[7])
+            except (ValueError, TypeError):
                 return {"ok": False, "result": 1, "changed": [], "deleted": []}
-            if type_id == OUTFIT_ITEM and row[7] is not None:
-                try:
-                    ex = json.loads(row[7])
-                except (ValueError, TypeError):
-                    return {"ok": False, "result": 1, "changed": [], "deleted": []}
-                if not isinstance(ex, dict) or int(ex.get("equip_character_type_raw32", 0)) != 0 or int(ex.get("slot_raw32", 0)) != 0:
-                    return {"ok": False, "result": 1, "changed": [], "deleted": []}
-            meta = catalog.get(str(data_id), {})
-            if type_id == OUTFIT_ITEM:
-                max_dest = 1
-            elif to_storage == STORAGE_WAREHOUSE:
-                max_dest = int(meta.get("max_storage_amount", 9999))
-            else:
-                max_dest = int(meta.get("max_amount", 9999))
-            if max_dest <= 0 or amount > max_dest:
+            if not isinstance(ex, dict) or int(ex.get("equip_character_type_raw32", 0)) != 0 or int(ex.get("slot_raw32", 0)) != 0:
                 return {"ok": False, "result": 1, "changed": [], "deleted": []}
-            if amount == cur_amt:
-                self.db.execute(
-                    "UPDATE vd_inventory_items SET storage_type=?, update_date_raw64=? "
-                    "WHERE sid=? AND item_db_id=?",
-                    (to_storage, now, sid, item_db_id),
-                )
-                moved = _row_to_item_dict(row)
-                moved["storage_type_raw32"] = to_storage
-                moved["update_date_raw64"] = now
-                return {"ok": True, "result": 0, "changed": [moved], "deleted": []}
-            cnt_row = self.db.execute(
-                "SELECT COUNT(*) FROM vd_inventory_items WHERE sid=?", (sid,)
-            ).fetchone()
-            if int(cnt_row[0]) >= 1024:
-                return {"ok": False, "result": 1, "changed": [], "deleted": []}
-            new_src_amt = cur_amt - amount
+        meta = catalog.get(str(data_id), {})
+        if type_id == OUTFIT_ITEM:
+            max_dest = 1
+        elif to_storage == STORAGE_WAREHOUSE:
+            max_dest = int(meta.get("max_storage_amount", 9999))
+        else:
+            max_dest = int(meta.get("max_amount", 9999))
+        if max_dest <= 0 or amount > max_dest:
+            return {"ok": False, "result": 1, "changed": [], "deleted": []}
+        if amount == cur_amt:
+            moved = _row_to_item_dict(row, extra=ex)
             self.db.execute(
-                "UPDATE vd_inventory_items SET amount=?, update_date_raw64=? "
+                "UPDATE vd_inventory_items SET storage_type=?, update_date_raw64=? "
                 "WHERE sid=? AND item_db_id=?",
-                (new_src_amt, now, sid, item_db_id),
+                (to_storage, now, sid, item_db_id),
             )
-            src_item = _row_to_item_dict(row)
-            src_item["amount"] = new_src_amt
-            src_item["update_date_raw64"] = now
-            new_db_id = self._next_item_db_id(sid)
-            self.db.execute(
-                "INSERT INTO vd_inventory_items("
-                "sid, item_db_id, type_id, storage_type, data_id, amount, "
-                "create_date_raw64, update_date_raw64, extra_json) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    sid,
-                    new_db_id,
-                    type_id,
-                    to_storage,
-                    data_id,
-                    amount,
-                    now,
-                    now,
-                    row[7],
-                ),
-            )
-            dst_item = _row_to_item_dict(
-                (new_db_id, type_id, to_storage, data_id, amount, now, now, row[7])
-            )
-            return {
-                "ok": True,
-                "result": 0,
-                "changed": [src_item, dst_item],
-                "deleted": [],
-            }
+            moved["storage_type_raw32"] = to_storage
+            moved["update_date_raw64"] = now
+            return {"ok": True, "result": 0, "changed": [moved], "deleted": []}
+        new_db_id = self._reserve_item_ids_in_tx(sid)
+        if new_db_id is None:
+            return {"ok": False, "result": 1, "changed": [], "deleted": []}
+        new_src_amt = cur_amt - amount
+        self.db.execute(
+            "UPDATE vd_inventory_items SET amount=?, update_date_raw64=? "
+            "WHERE sid=? AND item_db_id=?",
+            (new_src_amt, now, sid, item_db_id),
+        )
+        src_item = _row_to_item_dict(row)
+        src_item["amount"] = new_src_amt
+        src_item["update_date_raw64"] = now
+        self.db.execute(
+            "INSERT INTO vd_inventory_items("
+            "sid, item_db_id, type_id, storage_type, data_id, amount, "
+            "create_date_raw64, update_date_raw64, extra_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                sid,
+                new_db_id,
+                type_id,
+                to_storage,
+                data_id,
+                amount,
+                now,
+                now,
+                row[7],
+            ),
+        )
+        dst_item = _row_to_item_dict(
+            (new_db_id, type_id, to_storage, data_id, amount, now, now, row[7])
+        )
+        return {
+            "ok": True,
+            "result": 0,
+            "changed": [src_item, dst_item],
+            "deleted": [],
+        }
 
     def delete_item(self, sid: int, item_db_id: int, delete_amount: int) -> dict[str, Any]:
         if item_db_id < 0 or item_db_id >= (1 << 63):
@@ -1597,7 +1848,9 @@ class GameStateStore:
             ).fetchone()
             if row is None or int(row[4]) < delete_amount:
                 return {"ok": False, "result": 1, "changed": [], "deleted": []}
-            if int(row[3]) == ITEM_FLOVIAN_FLASK:
+            if int(row[3]) in (ITEM_FLOVIAN_FLASK, BATTLE_PASS["point_item"], ITEM_ACCOUNT_EXP):
+                return {"ok": False, "result": 1, "changed": [], "deleted": []}
+            if row[3] in GESTURE_IDS and any(item_db_id in slots for _, _, slots in self.get_gesture_presets(sid)):
                 return {"ok": False, "result": 1, "changed": [], "deleted": []}
             if int(row[1]) == OUTFIT_ITEM and row[7] is not None:
                 try:
@@ -1628,43 +1881,45 @@ class GameStateStore:
             item["update_date_raw64"] = now
             return {"ok": True, "result": 0, "changed": [item], "deleted": []}
 
-    def get_ability_pack_override(self, sid: int) -> bytes | None:
+    def get_ability_slots(self, sid: int, base_pack: bytes | None = None) -> dict[int, list[tuple[int, int]]]:
         rows = self.db.execute(
             "SELECT character_type, slot_id, create_date_raw64 "
             "FROM vd_ability_slots WHERE sid=? ORDER BY character_type, slot_id",
             (sid,),
         ).fetchall()
-        if not rows:
-            return None
+        if not rows and base_pack is not None:
+            return decode_ability_pack(base_pack)
         by_char: dict[int, list[tuple[int, int]]] = {}
         for char_type, slot_id, create_date in rows:
             by_char.setdefault(int(char_type), []).append(
                 (int(slot_id), int(create_date))
             )
-        return encode_ability_pack(by_char)
+        return by_char
 
-    def _seed_ability_slots_if_needed(self, sid: int, base_ability_pack: bytes) -> None:
-        existing = self.db.execute(
-            "SELECT 1 FROM vd_ability_slots WHERE sid=? LIMIT 1", (sid,)
-        ).fetchone()
-        if existing is not None:
-            return
-        by_char = decode_ability_pack(base_ability_pack)
-        for char_type, slots in by_char.items():
-            for slot_id, create_date in slots:
-                self.db.execute(
-                    "INSERT INTO vd_ability_slots("
-                    "sid, character_type, slot_id, create_date_raw64) "
-                    "VALUES (?, ?, ?, ?)",
-                    (sid, int(char_type), int(slot_id), int(create_date)),
-                )
+    def _seed_ability_slots_if_needed(
+        self, sid: int, base_ability_pack: bytes | None = None, *, uid: int | None = None
+    ) -> dict[int, list[tuple[int, int]]]:
+        existing = self.get_ability_slots(sid)
+        if existing:
+            return existing
+        if base_ability_pack is None:
+            if uid is None:
+                raise ValueError("Missing owner for initial ability pack")
+            base_ability_pack = self.load_base_entry_fields(uid, sid)["AbilityPack"]
+        initial = decode_ability_pack(base_ability_pack)
+        self.db.executemany(
+            "INSERT INTO vd_ability_slots(sid, character_type, slot_id, create_date_raw64) VALUES (?, ?, ?, ?)",
+            ((sid, ct, slot, created) for ct, slots in initial.items() for slot, created in slots),
+        )
+        return initial
 
     def open_ability_slot(
         self,
         sid: int,
         slot_id: int,
         ability_catalog: dict[str, dict[str, Any]],
-        base_ability_pack: bytes,
+        *,
+        uid: int,
     ) -> dict[str, Any]:
         meta = ability_catalog.get(str(int(slot_id)))
         if meta is None:
@@ -1678,16 +1933,13 @@ class GameStateStore:
             }
         char_type = int(meta["character_type"])
         req_pts = int(meta.get("required_point", 0))
+        material_id = meta["required_item_id"]
+        material_count = meta["required_item_count"]
         conditions = [int(c) for c in meta.get("conditions", [])]
         now = _now_toz_ticks()
         with self._write_tx():
-            self._seed_ability_slots_if_needed(sid, base_ability_pack)
-            rows = self.db.execute(
-                "SELECT slot_id, create_date_raw64 FROM vd_ability_slots "
-                "WHERE sid=? AND character_type=? ORDER BY slot_id",
-                (sid, char_type),
-            ).fetchall()
-            owned = [(int(r[0]), int(r[1])) for r in rows]
+            by_char = self._seed_ability_slots_if_needed(sid, uid=uid)
+            owned = by_char.get(char_type, [])
             owned_ids = {s for s, _ in owned}
             if int(slot_id) in owned_ids or not all(c in owned_ids for c in conditions):
                 return {
@@ -1700,13 +1952,14 @@ class GameStateStore:
                 }
             changed_items: list[dict[str, Any]] = []
             deleted_ids: list[int] = []
-            if req_pts > 0:
+            if req_pts or material_count:
                 self._seed_inventory_if_needed(sid)
+            if req_pts > 0:
                 ap_rows = self.db.execute(
                     "SELECT item_db_id, type_id, storage_type, data_id, amount, "
                     "create_date_raw64, update_date_raw64, extra_json "
-                    "FROM vd_inventory_items WHERE sid=? AND data_id=? ORDER BY item_db_id",
-                    (sid, ITEM_ABILITY_POINT),
+                    "FROM vd_inventory_items WHERE sid=? AND storage_type=? AND data_id=? ORDER BY item_db_id",
+                    (sid, STORAGE_INVENTORY, ITEM_ABILITY_POINT),
                 ).fetchall()
                 total_ap = sum(int(r[4]) for r in ap_rows)
                 if total_ap < req_pts:
@@ -1718,6 +1971,11 @@ class GameStateStore:
                         "changed_items": [],
                         "deleted_item_db_ids": [],
                     }
+            # DT_AbilitySlotData can require both AP and a material. The debit,
+            # slot and any season progress must commit in the same transaction.
+            if material_count:
+                changed_items, deleted_ids = self._pay_materials_in_tx(sid, [(material_id, material_count)])
+            if req_pts > 0:
                 remaining = req_pts
                 for ap_row in ap_rows:
                     if remaining <= 0:
@@ -1750,41 +2008,37 @@ class GameStateStore:
                 (sid, char_type, int(slot_id), 0),
             )
             updated = sorted(owned + [(int(slot_id), 0)], key=lambda x: x[0])
+            by_char[char_type] = updated
+            actions = [(19, str(slot_id), 1)]
+            if char_type in DEFAULT_CHAR_ABILITIES:
+                actions.append((18, "ALL_CHARACTER", 1))
+            changed_items.extend(self._pass_progress_in_tx(sid, actions))
             return {
                 "ok": True,
                 "result": 0,
                 "character_type": char_type,
                 "slots": updated,
+                "abilities": by_char,
                 "changed_items": changed_items,
                 "deleted_item_db_ids": deleted_ids,
             }
 
+    def _account_perks(self, sid: int):
+        # Resolve each account-wide perk once, at its highest acquired level.
+        best = {}
+        for slot_id, in self.db.execute(
+            "SELECT slot_id FROM vd_ability_slots WHERE sid=? AND character_type=255", (sid,),
+        ):
+            pair = SLOT_PERKS.get(slot_id)
+            if pair is not None:
+                group, level = pair
+                best[group] = max(level, best.get(group, 0))
+        return (PERKS[group, level] for group, level in best.items())
+
     def get_perk_item_max_bonus(self, sid: int, item_id: int) -> int:
-        data_dir = Path(__file__).resolve().parent / "data"
-        sp_path = data_dir / "ability_slot_perks.json"
-        pk_path = data_dir / "perks.json"
-        if not (sp_path.exists() and pk_path.exists()):
-            return 0
-        slot_perks = json.loads(sp_path.read_text(encoding="utf-8"))
-        perks_by_key = {
-            (int(p["group"]), int(p["level"])): p
-            for p in json.loads(pk_path.read_text(encoding="utf-8"))
-        }
-        best_lv: dict[int, int] = {}
-        for (slot_id,) in self.db.execute(
-            "SELECT slot_id FROM vd_ability_slots WHERE sid=? AND character_type=255",
-            (sid,),
-        ).fetchall():
-            pair = slot_perks.get(str(int(slot_id)))
-            if not pair:
-                continue
-            grp, lv = int(pair[0]), int(pair[1])
-            if lv > best_lv.get(grp, 0):
-                best_lv[grp] = lv
         bonus = 0
         target = str(int(item_id))
-        for grp, lv in best_lv.items():
-            p = perks_by_key.get((grp, lv))
+        for p in self._account_perks(sid):
             if not p or int(p.get("action_type", 0)) != 1:
                 continue
             args = p.get("args") or []
@@ -1795,209 +2049,150 @@ class GameStateStore:
                     pass
         return bonus
 
-    def ensure_flovian_flask(
-        self, sid: int, catalog: dict[str, dict[str, Any]]
-    ) -> tuple[list[dict[str, Any]], dict[int, int], bool]:
+    def _ensure_flovian_flask_in_tx(self, sid: int) -> tuple[list[dict[str, Any]], dict[int, int], bool] | None:
+        catalog = self.item_catalog
+        self._seed_inventory_if_needed(sid)
+        self.normalize_battle_items(sid, catalog)
+        if self.db.execute(
+            "SELECT 1 FROM vd_inventory_items WHERE sid=? AND data_id=? LIMIT 1", (sid, ITEM_FLOVIAN_FLASK)
+        ).fetchone():
+            # Do not refill a spent flask or rebind a shortcut the player cleared.
+            return [], {}, False
         now = _now_toz_ticks()
-        flask_max = max(int(catalog.get(str(ITEM_FLOVIAN_FLASK), {}).get("max_amount", 2)), 1) + self.get_perk_item_max_bonus(sid, ITEM_FLOVIAN_FLASK)
-        changed_items: list[dict[str, Any]] = []
-        quick_changed = False
-        with self._write_tx():
-            self._seed_inventory_if_needed(sid)
-            base_rows = self.db.execute(
-                "SELECT item_db_id, data_id FROM vd_inventory_items WHERE sid=? AND type_id=?",
-                (sid, ITEM_BASE),
-            ).fetchall()
-            for db_id, did in base_rows:
-                if _item_type_id(int(did), catalog) == BATTLE_ITEM:
-                    self.db.execute(
-                        "UPDATE vd_inventory_items SET type_id=? WHERE sid=? AND item_db_id=?",
-                        (BATTLE_ITEM, sid, int(db_id)),
-                    )
-            existing_flask = self.db.execute(
-                "SELECT 1 FROM vd_inventory_items WHERE sid=? AND data_id=? LIMIT 1",
-                (sid, ITEM_FLOVIAN_FLASK),
-            ).fetchone()
-            if existing_flask is None:
-                db_id = self._next_item_db_id(sid)
-                self.db.execute(
-                    "INSERT INTO vd_inventory_items("
-                    "sid, item_db_id, type_id, storage_type, data_id, amount, "
-                    "create_date_raw64, update_date_raw64, extra_json) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)",
-                    (sid, db_id, BATTLE_ITEM, STORAGE_INVENTORY, ITEM_FLOVIAN_FLASK, flask_max, now, now),
-                )
-                changed_items.append(
-                    {
-                        "type": ITEM_TYPE_BATTLE,
-                        "item_db_id": db_id,
-                        "storage_type_raw32": STORAGE_INVENTORY,
-                        "data_id": ITEM_FLOVIAN_FLASK,
-                        "amount": flask_max,
-                        "create_date_raw64": now,
-                        "update_date_raw64": now,
-                    }
-                )
-            qs_rows = self.db.execute(
-                "SELECT slot_idx, item_data_id FROM vd_quick_slots WHERE sid=? ORDER BY slot_idx",
-                (sid,),
-            ).fetchall()
-            if not qs_rows:
-                self.db.execute(
-                    "INSERT INTO vd_quick_slots(sid, slot_idx, item_data_id) VALUES (?, 1, ?)",
-                    (sid, ITEM_FLOVIAN_FLASK),
-                )
-                qslots = {1: ITEM_FLOVIAN_FLASK}
-                quick_changed = True
-            else:
-                qslots = {int(r[0]): int(r[1]) for r in qs_rows}
-        return changed_items, qslots, quick_changed
+        changed_items = []
+        flask_max = max(int(catalog[str(ITEM_FLOVIAN_FLASK)]["max_amount"]), 1)
+        flask_max += self.get_perk_item_max_bonus(sid, ITEM_FLOVIAN_FLASK)
+        db_id = self._reserve_item_ids_in_tx(sid)
+        if db_id is None:
+            return None
+        self.db.execute(
+            "INSERT INTO vd_inventory_items("
+            "sid, item_db_id, type_id, storage_type, data_id, amount, "
+            "create_date_raw64, update_date_raw64, extra_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+            (sid, db_id, BATTLE_ITEM, STORAGE_INVENTORY, ITEM_FLOVIAN_FLASK, flask_max, now, now),
+        )
+        changed_items.append(
+            {
+                "type": ITEM_TYPE_BATTLE,
+                "item_db_id": db_id,
+                "storage_type_raw32": STORAGE_INVENTORY,
+                "data_id": ITEM_FLOVIAN_FLASK,
+                "amount": flask_max,
+                "create_date_raw64": now,
+                "update_date_raw64": now,
+            }
+        )
+        if self.db.execute("SELECT 1 FROM vd_quick_slots WHERE sid=? LIMIT 1", (sid,)).fetchone():
+            return changed_items, {}, False
+        self.db.execute(
+            "INSERT INTO vd_quick_slots(sid, slot_idx, item_data_id) VALUES (?, 1, ?)", (sid, ITEM_FLOVIAN_FLASK)
+        )
+        return changed_items, {1: ITEM_FLOVIAN_FLASK}, True
 
     def refill_battle_items(
         self, sid: int, catalog: dict[str, dict[str, Any]]
     ) -> tuple[list[dict[str, Any]], list[int]]:
         now = _now_toz_ticks()
-        flask_max = max(int(catalog.get(str(ITEM_FLOVIAN_FLASK), {}).get("max_amount", 2)), 1) + self.get_perk_item_max_bonus(sid, ITEM_FLOVIAN_FLASK)
-        changed_by_id: dict[int, dict[str, Any]] = {}
-        deleted_set: set[int] = set()
-        deleted_order: list[int] = []
-        def _mark_changed(item_dict: dict[str, Any]) -> None:
-            iid = int(item_dict["item_db_id"])
-            if iid not in deleted_set:
-                changed_by_id[iid] = item_dict
-        def _mark_deleted(iid: int) -> None:
-            iid = int(iid)
-            changed_by_id.pop(iid, None)
-            if iid not in deleted_set:
-                deleted_set.add(iid)
-                deleted_order.append(iid)
+        changed = {}
+        amount_updates = {}
+        deleted = []
         with self._write_tx():
             self._seed_inventory_if_needed(sid)
-            fl_row = self.db.execute(
-                "SELECT item_db_id, type_id, storage_type, data_id, amount, "
-                "create_date_raw64, update_date_raw64, extra_json "
-                "FROM vd_inventory_items WHERE sid=? AND storage_type=? AND data_id=?",
-                (sid, STORAGE_INVENTORY, ITEM_FLOVIAN_FLASK),
-            ).fetchone()
-            if fl_row is not None:
-                if int(fl_row[4]) < flask_max:
-                    db_id = int(fl_row[0])
-                    self.db.execute(
-                        "UPDATE vd_inventory_items SET type_id=?, amount=?, update_date_raw64=? "
-                        "WHERE sid=? AND item_db_id=?",
-                        (BATTLE_ITEM, flask_max, now, sid, db_id),
-                    )
-                    item = _row_to_item_dict(fl_row)
-                    item["type"] = ITEM_TYPE_BATTLE
-                    item["amount"] = flask_max
-                    item["update_date_raw64"] = now
-                    _mark_changed(item)
-            else:
-                any_fl = self.db.execute(
-                    "SELECT 1 FROM vd_inventory_items WHERE sid=? AND data_id=? LIMIT 1",
-                    (sid, ITEM_FLOVIAN_FLASK),
-                ).fetchone()
-                srow = self.db.execute(
-                    "SELECT contents_json FROM vd_story_state WHERE sid=?", (sid,)
-                ).fetchone()
-                if any_fl is None and srow is not None and 6 in json.loads(srow[0]):
-                    db_id = self._next_item_db_id(sid)
-                    self.db.execute(
-                        "INSERT INTO vd_inventory_items("
-                        "sid, item_db_id, type_id, storage_type, data_id, amount, "
-                        "create_date_raw64, update_date_raw64, extra_json) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)",
-                        (sid, db_id, BATTLE_ITEM, STORAGE_INVENTORY, ITEM_FLOVIAN_FLASK, flask_max, now, now),
-                    )
-                    _mark_changed(
-                        {
-                            "type": ITEM_TYPE_BATTLE,
-                            "item_db_id": db_id,
-                            "storage_type_raw32": STORAGE_INVENTORY,
-                            "data_id": ITEM_FLOVIAN_FLASK,
-                            "amount": flask_max,
-                            "create_date_raw64": now,
-                            "update_date_raw64": now,
-                        }
-                    )
+            carried, stock = {}, {}
+            for row in self.db.execute(
+                "SELECT item_db_id,type_id,storage_type,data_id,amount,create_date_raw64,update_date_raw64,extra_json "
+                "FROM vd_inventory_items WHERE sid=? AND type_id=? ORDER BY item_db_id", (sid, BATTLE_ITEM)
+            ):
+                did = row[3]
+                if catalog.get(str(did), {}).get("category") != 1:
+                    continue
+                if row[2] == STORAGE_INVENTORY:
+                    carried.setdefault(did, []).append(_row_to_item_dict(row))
+                elif row[2] == STORAGE_WAREHOUSE and row[4] > 0:
+                    stock.setdefault(did, deque()).append(row)
 
-            inv_rows = self.db.execute(
-                "SELECT item_db_id, type_id, storage_type, data_id, amount, "
-                "create_date_raw64, update_date_raw64, extra_json "
-                "FROM vd_inventory_items WHERE sid=? AND storage_type=? AND data_id!=? ORDER BY item_db_id",
-                (sid, STORAGE_INVENTORY, ITEM_FLOVIAN_FLASK),
-            ).fetchall()
-            for inv_row in inv_rows:
-                data_id = int(inv_row[3])
-                meta = catalog.get(str(data_id), {})
-                if int(meta.get("category", 0)) != 1:
+            if ITEM_FLOVIAN_FLASK in carried:
+                flask = carried[ITEM_FLOVIAN_FLASK][0]
+                capacity = catalog[str(ITEM_FLOVIAN_FLASK)]["max_amount"]
+                capacity += self.get_perk_item_max_bonus(sid, ITEM_FLOVIAN_FLASK)
+                if flask["amount"] < capacity:
+                    flask["amount"] = capacity
+                    amount_updates[flask["item_db_id"]] = flask
+            elif ITEM_FLOVIAN_FLASK not in stock:
+                story = self.db.execute("SELECT contents_json FROM vd_story_state WHERE sid=?", (sid,)).fetchone()
+                if story and 6 in json.loads(story[0]):
+                    flask_info = self._ensure_flovian_flask_in_tx(sid)
+                    if flask_info is not None:
+                        changed.update((it["item_db_id"], it) for it in flask_info[0])
+
+            # Keep the player's bindings after depletion. Only a bound consumable
+            # can pull a first stack from storage when none is left in the bag.
+            bound = {did for did, in self.db.execute(
+                "SELECT item_data_id FROM vd_quick_slots WHERE sid=?", (sid,),
+            )} if stock.keys() - carried.keys() else set()
+            for did, rows in stock.items():
+                if did == ITEM_FLOVIAN_FLASK:
                     continue
-                max_amt = max(int(meta.get("max_amount", 1)), 1)
-                cur_amt = int(inv_row[4])
-                if cur_amt >= max_amt:
-                    continue
-                need = max_amt - cur_amt
-                wh_rows = self.db.execute(
-                    "SELECT item_db_id, type_id, storage_type, data_id, amount, "
-                    "create_date_raw64, update_date_raw64, extra_json "
-                    "FROM vd_inventory_items WHERE sid=? AND storage_type=? AND data_id=? ORDER BY item_db_id",
-                    (sid, STORAGE_WAREHOUSE, data_id),
-                ).fetchall()
-                taken = 0
-                for wh_row in wh_rows:
-                    if taken >= need:
-                        break
-                    wh_id = int(wh_row[0])
-                    wh_amt = int(wh_row[4])
-                    take = min(need - taken, wh_amt)
-                    if take <= 0:
+                maximum = int(catalog[str(did)]["max_amount"])
+                if did not in carried:
+                    if did not in bound:
                         continue
-                    taken += take
-                    new_wh = wh_amt - take
-                    if new_wh == 0:
-                        self.db.execute(
-                            "DELETE FROM vd_inventory_items WHERE sid=? AND item_db_id=?",
-                            (sid, wh_id),
-                        )
-                        _mark_deleted(wh_id)
-                    else:
-                        self.db.execute(
-                            "UPDATE vd_inventory_items SET type_id=?, amount=?, update_date_raw64=? "
-                            "WHERE sid=? AND item_db_id=?",
-                            (BATTLE_ITEM, new_wh, now, sid, wh_id),
-                        )
-                        wh_item = _row_to_item_dict(wh_row)
-                        wh_item["type"] = ITEM_TYPE_BATTLE
-                        wh_item["amount"] = new_wh
-                        wh_item["update_date_raw64"] = now
-                        _mark_changed(wh_item)
-                if taken > 0:
-                    inv_id = int(inv_row[0])
-                    new_inv = cur_amt + taken
-                    self.db.execute(
-                        "UPDATE vd_inventory_items SET type_id=?, amount=?, update_date_raw64=? "
-                        "WHERE sid=? AND item_db_id=?",
-                        (BATTLE_ITEM, new_inv, now, sid, inv_id),
-                    )
-                    inv_item = _row_to_item_dict(inv_row)
-                    inv_item["type"] = ITEM_TYPE_BATTLE
-                    inv_item["amount"] = new_inv
-                    inv_item["update_date_raw64"] = now
-                    _mark_changed(inv_item)
-        return list(changed_by_id.values()), deleted_order
+                    first = rows.popleft()
+                    move = self._move_item_in_tx(sid, first, STORAGE_INVENTORY, min(first[4], maximum), catalog, now)
+                    if not move["ok"]:
+                        continue
+                    changed.update((item["item_db_id"], item) for item in move["changed"])
+                    carried[did] = [move["changed"][-1]]
+                reserves = deque(_row_to_item_dict(row) for row in rows)
+                for item in carried[did]:
+                    while reserves and item["amount"] < maximum:
+                        source = reserves[0]
+                        take = min(maximum - item["amount"], source["amount"])
+                        item["amount"] += take
+                        source["amount"] -= take
+                        amount_updates[item["item_db_id"]] = item
+                        source_id = source["item_db_id"]
+                        if source["amount"]:
+                            amount_updates[source_id] = source
+                        else:
+                            reserves.popleft()
+                            amount_updates.pop(source_id, None)
+                            deleted.append(source_id)
+            for iid in deleted:
+                self.db.execute("DELETE FROM vd_inventory_items WHERE sid=? AND item_db_id=?", (sid, iid))
+            for iid, item in amount_updates.items():
+                item["update_date_raw64"] = now
+                self.db.execute(
+                    "UPDATE vd_inventory_items SET amount=?,update_date_raw64=? WHERE sid=? AND item_db_id=?",
+                    (item["amount"], now, sid, iid),
+                )
+            changed.update(amount_updates)
+        return list(changed.values()), deleted
 
     def get_quick_slots(self, sid: int) -> dict[int, int]:
         rows = self.db.execute(
-            "SELECT slot_idx, item_data_id FROM vd_quick_slots WHERE sid=? ORDER BY slot_idx",
-            (sid,),
-        ).fetchall()
-        return {int(r[0]): int(r[1]) for r in rows}
+            "SELECT slot_idx,item_data_id FROM vd_quick_slots WHERE sid=? AND item_data_id IN ("
+            "SELECT data_id FROM vd_inventory_items WHERE sid=? AND storage_type=? AND type_id=? "
+            "AND (amount>0 OR data_id=?)) ORDER BY slot_idx",
+            (sid, sid, STORAGE_INVENTORY, BATTLE_ITEM, ITEM_FLOVIAN_FLASK),
+        )
+        return dict(rows)
 
     def update_quick_slots(self, sid: int, delta: dict[int, int]) -> dict[int, int]:
-        for idx in delta:
-            if not 1 <= int(idx) <= 5:
-                raise ValueError("QuickSlot index must be within 1..5")
+        if not delta:
+            return self.get_quick_slots(sid)
+        if any(not 1 <= idx <= 5 or not 0 <= did < 1 << 63 for idx, did in delta.items()):
+            raise BusinessRejected("Invalid quick slot or item")
         with self._write_tx():
+            targets = set(delta.values()) - {0}
+            if targets:
+                available = {did for did, in self.db.execute(
+                    "SELECT data_id FROM vd_inventory_items WHERE sid=? AND storage_type=? AND type_id=? "
+                    "AND (amount>0 OR data_id=?)", (sid, STORAGE_INVENTORY, BATTLE_ITEM, ITEM_FLOVIAN_FLASK),
+                )}
+                if not targets <= available:
+                    raise BusinessRejected("Quick slots require owned battle items")
             for raw_idx, raw_did in delta.items():
                 idx, did = int(raw_idx), int(raw_did)
                 if did <= 0:
@@ -2011,26 +2206,13 @@ class GameStateStore:
                         "VALUES (?, ?, ?)",
                         (sid, idx, did),
                     )
-            rows = self.db.execute(
-                "SELECT slot_idx, item_data_id FROM vd_quick_slots WHERE sid=? ORDER BY slot_idx",
-                (sid,),
-            ).fetchall()
-        return {int(r[0]): int(r[1]) for r in rows}
+            return self.get_quick_slots(sid)
 
+    @staticmethod
     def get_owned_skill_ids(
-        self,
-        sid: int,
-        base_ability_pack: bytes,
-        ability_catalog: dict[str, dict[str, Any]],
+        by_char: dict[int, list[tuple[int, int]]], ability_catalog: dict[str, dict[str, Any]]
     ) -> list[int]:
-        rows = self.db.execute(
-            "SELECT slot_id FROM vd_ability_slots WHERE sid=?", (sid,)
-        ).fetchall()
-        if rows:
-            slot_ids = [int(r[0]) for r in rows]
-        else:
-            by_char = decode_ability_pack(base_ability_pack)
-            slot_ids = [int(s) for slots in by_char.values() for s, _ in slots]
+        slot_ids = (slot for slots in by_char.values() for slot, _ in slots)
         skill_ids: set[int] = set()
         for slot_id in slot_ids:
             meta = ability_catalog.get(str(slot_id))
@@ -2038,21 +2220,14 @@ class GameStateStore:
                 skill_ids.add(int(meta["reference_id"]))
         return sorted(skill_ids)
 
-    def record_complete_guide(self, sid: int, guide_id: int) -> bool:
-        gid = int(guide_id)
-        if gid <= 0:
-            return False
-        with self._write_tx():
-            cnt = int(self.db.execute(
-                "SELECT COUNT(*) FROM vd_complete_guides WHERE sid=?", (sid,)
-            ).fetchone()[0])
-            if cnt >= 1024:
-                return False
-            cur = self.db.execute(
-                "INSERT OR IGNORE INTO vd_complete_guides(sid, guide_id) VALUES (?, ?)",
-                (sid, gid),
-            )
-            return cur.rowcount > 0
+    def _record_complete_guides_in_tx(self, sid: int, guide_ids: tuple[int, ...]) -> None:
+        count, = self.db.execute("SELECT COUNT(*) FROM vd_complete_guides WHERE sid=?", (sid,)).fetchone()
+        for gid in dict.fromkeys(guide_ids):
+            count += self.db.execute(
+                "INSERT OR IGNORE INTO vd_complete_guides(sid, guide_id) VALUES (?, ?)", (sid, gid)
+            ).rowcount
+            if count > 1024:
+                raise BusinessRejected("CompleteGuides exceeds wire capacity")
 
     def get_complete_guides(self, sid: int) -> list[int]:
         rows = self.db.execute(
@@ -2061,33 +2236,52 @@ class GameStateStore:
         ).fetchall()
         return [int(r[0]) for r in rows]
 
-    def set_fellow_companion(self, sid: int, companion_type: int | None) -> None:
-        val = 0 if not companion_type else int(companion_type)
-        with self._write_tx():
-            self.db.execute(
-                "INSERT INTO vd_fellow_state(sid, companion_type, updated_utc) VALUES (?, ?, ?) "
-                "ON CONFLICT(sid) DO UPDATE SET companion_type=excluded.companion_type, updated_utc=excluded.updated_utc",
-                (sid, val, _now()),
-            )
+    def playable_characters(self, sid: int) -> set[int]:
+        slots = set(self.db.execute(
+            "SELECT a.character_type,a.slot_id FROM vd_ability_slots a "
+            "JOIN vd_body_shape_usages u USING(sid,character_type) "
+            "JOIN vd_body_shapes b USING(sid,shape_id) "
+            "WHERE a.sid=? AND b.limited_character_type IN (0,a.character_type)", (sid,),
+        ))
+        return {ct for ct, defaults in DEFAULT_CHAR_ABILITIES.items()
+                if all((ct, slot) in slots for slot in defaults)}
 
-    def get_fellow_companion(self, sid: int) -> int | None:
+    def get_fellow_companion(self, sid: int, playable: set[int]) -> int | None:
         row = self.db.execute(
-            "SELECT companion_type FROM vd_fellow_state WHERE sid=?", (sid,)
+            "SELECT companion_type,character_type FROM vd_fellow_state JOIN local_characters USING(sid) WHERE sid=?",
+            (sid,),
         ).fetchone()
-        return None if row is None else int(row[0])
+        if row is None:
+            return None
+        return int(row[0]) if row[0] in playable and row[1] in playable and row[0] != row[1] else 0
 
     def set_main_and_fellow(
-        self, sid: int, main_type: int, companion_type: int | None
-    ) -> None:
-        val = 0 if not companion_type else int(companion_type)
+        self, sid: int, main_type: int | None, companion_type: int | None
+    ) -> bool:
+        val = 0 if companion_type is None else companion_type
+        if (type(val) is not int or val not in (0, 1, 2, 3, 4)
+                or (main_type is not None and (type(main_type) is not int or main_type not in DEFAULT_CHAR_ABILITIES))):
+            return False
         with self._write_tx():
-            if main_type in (1, 2, 3, 4):
-                row = self.db.execute(
-                    "SELECT slot FROM local_characters WHERE sid=?", (sid,)
-                ).fetchone()
-                if row is None:
-                    raise ValueError(f"Character not found for sid={sid}")
-                parsed = parse_slot_settings(row[0])
+            row = self.db.execute(
+                "SELECT c.slot, c.character_type, h.slot_sha FROM local_characters c "
+                "JOIN fw2_heads h ON c.sid=h.sid AND c.local_uid=h.uid "
+                "WHERE c.sid=?", (sid,),
+            ).fetchone()
+            if row is None or hashlib.sha256(row[0]).hexdigest() != row[2]:
+                raise ValueError("Fellow change requires an intact current Slot")
+            parsed = parse_slot_settings(row[0])
+            if parsed["sid"] != sid or parsed["character_type"] != row[1]:
+                raise ValueError("Fellow change Slot mismatch")
+            if main_type is None:
+                main_type = row[1]
+            if val == main_type:
+                return False
+            if val or main_type != row[1]:
+                playable = self.playable_characters(sid)
+                if main_type not in playable or (val and val not in playable):
+                    return False
+            if main_type != row[1]:
                 new_slot = encode_slot(
                     sid=parsed["sid"],
                     character_type=int(main_type),
@@ -2112,6 +2306,10 @@ class GameStateStore:
                 "ON CONFLICT(sid) DO UPDATE SET companion_type=excluded.companion_type, updated_utc=excluded.updated_utc",
                 (sid, val, _now()),
             )
+        return True
+
+    def set_fellow_companion(self, sid: int, companion_type: int | None) -> bool:
+        return self.set_main_and_fellow(sid, None, companion_type)
 
     def update_slot_settings(
         self,
@@ -2169,145 +2367,154 @@ class GameStateStore:
             )
         return True
 
-    def ensure_multi_char_defaults(self, sid: int, base_fields: dict[str, bytes]) -> None:
+    def ensure_multi_char_defaults(
+        self, sid: int, base_fields: dict[str, bytes]
+    ) -> dict[int, list[tuple[int, int]]]:
         with self._write_tx():
-            self._ensure_multi_char_defaults_in_tx(sid, base_fields)
-            self._unlock_safe_starter_outfits_in_tx(sid)
+            return self._ensure_multi_char_defaults_in_tx(sid, base_fields)
 
-    def _ensure_multi_char_defaults_in_tx(self, sid: int, base_fields: dict[str, bytes]) -> None:
+    def _ensure_multi_char_defaults_in_tx(
+        self, sid: int, base_fields: dict[str, bytes], *, fresh=False
+    ) -> dict[int, list[tuple[int, int]]]:
         now = _now_toz_ticks()
-        if True:
-            # 1. Body shapes & usages across playable 1..4 (prevents NULL+8 crash on char switch)
-            has_shapes = self.db.execute(
-                "SELECT 1 FROM vd_body_shapes WHERE sid=? LIMIT 1", (sid,)
-            ).fetchone()
-            if has_shapes is None:
-                raw_pack = base_fields.get("CharacterBodyShapePack", b"\x01")
-                shapes, usages = decode_character_body_shape_pack(raw_pack)
+        # A switch requires every advertised character's shape and base skills.
+        # Preserve custom shapes and never link a missing usage to an occupied ID.
+        usages = {}
+        for ct, shape_id, limited in self.db.execute(
+            "SELECT u.character_type,u.shape_id,b.limited_character_type FROM vd_body_shape_usages u "
+            "LEFT JOIN vd_body_shapes b USING(sid,shape_id) WHERE u.sid=?", (sid,),
+        ):
+            if limited not in (0, ct):
+                raise ValueError("Incompatible saved body shape usage")
+            usages[ct] = shape_id
+        if not DEFAULT_CHAR_ABILITIES.keys() <= usages.keys():
+            shapes = {shape[0]: shape[1:] for shape in self._list_body_shapes_in_tx(sid)}
+            if not shapes:
+                shapes, usages = decode_character_body_shape_pack(base_fields.get("CharacterBodyShapePack", b"\x01"))
+                if any(shape_id not in shapes or shapes[shape_id][1] not in (0, ct) for ct, shape_id in usages.items()):
+                    raise ValueError("Incompatible initial body shape usage")
                 for shape_id, (st, lct, tag, skin, opts) in shapes.items():
                     self.db.execute(
-                        "INSERT OR IGNORE INTO vd_body_shapes("
+                        "INSERT INTO vd_body_shapes("
                         "sid, shape_id, style_type, limited_character_type, tag, skin_color_data_id, options_json) "
                         "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        (sid, int(shape_id), int(st), int(lct), tag, int(skin), json.dumps({str(k): int(v) for k, v in opts.items()}, separators=(",", ":"))),
+                        (sid, shape_id, st, lct, tag, skin, json.dumps(opts, separators=(",", ":"))),
                     )
-                for ct, shape_id in usages.items():
+                self.db.executemany(
+                    "INSERT INTO vd_body_shape_usages(sid, character_type, shape_id) VALUES (?, ?, ?)",
+                    ((sid, ct, shape_id) for ct, shape_id in usages.items()),
+                )
+            missing = DEFAULT_CHAR_ABILITIES.keys() - usages.keys()
+            if missing:
+                base_skin, base_opts = (shapes[usages[2]][3:] if 2 in usages else (3, _FALLBACK_BODY_OPTIONS))
+                options = json.dumps(base_opts, separators=(",", ":"))
+                for ct in sorted(missing):
+                    shape_id = 100 + ct
+                    if shape_id in shapes:
+                        shape_id = max(shapes) + 1
+                    shapes[shape_id] = (0, 0, "", base_skin, base_opts)
                     self.db.execute(
-                        "INSERT OR IGNORE INTO vd_body_shape_usages(sid, character_type, shape_id) "
-                        "VALUES (?, ?, ?)",
-                        (sid, int(ct), int(shape_id)),
-                    )
-            fiona_usage = self.db.execute(
-                "SELECT shape_id FROM vd_body_shape_usages WHERE sid=? AND character_type=2",
-                (sid,),
-            ).fetchone()
-            base_skin, base_opts_json = 3, json.dumps({str(k): v for k, v in _FALLBACK_BODY_OPTIONS.items()}, separators=(",", ":"))
-            if fiona_usage is not None:
-                srow = self.db.execute(
-                    "SELECT skin_color_data_id, options_json FROM vd_body_shapes WHERE sid=? AND shape_id=?",
-                    (sid, int(fiona_usage[0])),
-                ).fetchone()
-                if srow is not None:
-                    base_skin, base_opts_json = int(srow[0]), str(srow[1])
-            for ct in (1, 2, 3, 4):
-                existing_u = self.db.execute(
-                    "SELECT 1 FROM vd_body_shape_usages WHERE sid=? AND character_type=?",
-                    (sid, ct),
-                ).fetchone()
-                if existing_u is None:
-                    new_sid = 100 + ct
-                    self.db.execute(
-                        "INSERT OR IGNORE INTO vd_body_shapes("
+                        "INSERT INTO vd_body_shapes("
                         "sid, shape_id, style_type, limited_character_type, tag, skin_color_data_id, options_json) "
                         "VALUES (?, ?, 0, 0, '', ?, ?)",
-                        (sid, new_sid, base_skin, base_opts_json),
+                        (sid, shape_id, base_skin, options),
                     )
                     self.db.execute(
-                        "INSERT OR IGNORE INTO vd_body_shape_usages(sid, character_type, shape_id) "
-                        "VALUES (?, ?, ?)",
-                        (sid, ct, new_sid),
+                        "INSERT INTO vd_body_shape_usages(sid, character_type, shape_id) VALUES (?, ?, ?)",
+                        (sid, ct, shape_id),
                     )
 
-            # 2. Ability slots for 1..4
-            self._seed_ability_slots_if_needed(sid, base_fields["AbilityPack"])
-            for ct, slot_ids in DEFAULT_CHAR_ABILITIES.items():
-                for slot_id in slot_ids:
-                    self.db.execute(
-                        "INSERT OR IGNORE INTO vd_ability_slots("
-                        "sid, character_type, slot_id, create_date_raw64) VALUES (?, ?, ?, 0)",
-                        (sid, ct, slot_id),
-                    )
+        abilities = self._seed_ability_slots_if_needed(sid, base_fields["AbilityPack"])
+        for ct, defaults in DEFAULT_CHAR_ABILITIES.items():
+            owned = abilities.setdefault(ct, [])
+            missing_slots = set(defaults).difference(slot for slot, _ in owned)
+            if missing_slots:
+                self.db.executemany(
+                    "INSERT INTO vd_ability_slots(sid, character_type, slot_id, create_date_raw64) VALUES (?, ?, ?, 0)",
+                    ((sid, ct, slot) for slot in sorted(missing_slots)),
+                )
+                owned.extend((slot, 0) for slot in missing_slots)
+                owned.sort()
 
-            # 3. Inventory weapons & OutfitColorSlotPack for 1..4
-            self._seed_inventory_if_needed(sid)
-            has_colors = self.db.execute(
-                "SELECT 1 FROM vd_outfit_color_slots WHERE sid=? LIMIT 1", (sid,)
-            ).fetchone()
-            if has_colors is None:
-                base_colors = decode_outfit_color_slot_pack(base_fields.get("OutfitColorSlotPack", b"\x01"))
-                for did, cslots in base_colors.items():
-                    for csid, hex_map in cslots:
-                        self.db.execute(
-                            "INSERT OR IGNORE INTO vd_outfit_color_slots("
-                            "sid, data_id, color_slot_id, hex_colors_json) VALUES (?, ?, ?, ?)",
-                            (sid, int(did), int(csid), json.dumps({str(k): v for k, v in hex_map.items()}, separators=(",", ":"))),
-                        )
-            equipped_pairs: set[tuple[int, int]] = set()
-            for (ej,) in self.db.execute(
-                "SELECT extra_json FROM vd_inventory_items WHERE sid=? AND type_id=? AND extra_json IS NOT NULL",
-                (sid, OUTFIT_ITEM),
-            ).fetchall():
-                try:
-                    ex = json.loads(ej)
-                    ect = int(ex.get("equip_character_type_raw32", 0))
-                    esl = int(ex.get("slot_raw32", 0))
-                    if ect and esl:
-                        equipped_pairs.add((ect, esl))
-                except Exception:
-                    pass
-            for ct, weapons in DEFAULT_CHAR_WEAPONS.items():
-                for equip_slot, data_id, hex_map in weapons:
+        # 3. Inventory weapons & OutfitColorSlotPack for 1..4
+        self._seed_inventory_if_needed(sid)
+        has_colors = self.db.execute(
+            "SELECT 1 FROM vd_outfit_color_slots WHERE sid=? LIMIT 1", (sid,)
+        ).fetchone()
+        seeded = set()
+        if has_colors is None:
+            base_colors = decode_outfit_color_slot_pack(base_fields.get("OutfitColorSlotPack", b"\x01"))
+            for did, cslots in base_colors.items():
+                for csid, hex_map in cslots:
                     self.db.execute(
                         "INSERT OR IGNORE INTO vd_outfit_color_slots("
-                        "sid, data_id, color_slot_id, hex_colors_json) VALUES (?, ?, 0, ?)",
-                        (sid, data_id, json.dumps({str(k): v for k, v in hex_map.items()}, separators=(",", ":"))),
+                        "sid, data_id, color_slot_id, hex_colors_json) VALUES (?, ?, ?, ?)",
+                        (sid, int(did), int(csid), json.dumps({str(k): v for k, v in hex_map.items()}, separators=(",", ":"))),
                     )
-                    inv_row = self.db.execute(
-                        "SELECT item_db_id, extra_json FROM vd_inventory_items WHERE sid=? AND data_id=? LIMIT 1",
-                        (sid, data_id),
-                    ).fetchone()
-                    if inv_row is None:
-                        db_id = self._next_item_db_id(sid)
-                        extra = _default_outfit_extra(slot=equip_slot, char_type=ct, equip_ts=0)
+                    if not fresh and csid == 0:
+                        seeded.add(did)
+        else:
+            # Default colour slots survive unequipping, storage and deletion.
+            places = ",".join("?" for _ in DEFAULT_WEAPON_IDS)
+            seeded = {r[0] for r in self.db.execute(
+                "SELECT data_id FROM vd_outfit_color_slots WHERE sid=? AND color_slot_id=0 "
+                f"AND data_id IN ({places})", (sid, *DEFAULT_WEAPON_IDS)
+            )}
+        if seeded.issuperset(DEFAULT_WEAPON_IDS):
+            return abilities
+        equipped_pairs = set(self.db.execute(
+            "SELECT json_extract(extra_json,'$.equip_character_type_raw32'), json_extract(extra_json,'$.slot_raw32') "
+            "FROM vd_inventory_items WHERE sid=? AND storage_type=? AND type_id=? AND extra_json IS NOT NULL "
+            "AND json_extract(extra_json,'$.slot_raw32') IN (1,2)",
+            (sid, STORAGE_INVENTORY, OUTFIT_ITEM),
+        ))
+        for ct, weapons in DEFAULT_CHAR_WEAPONS.items():
+            for equip_slot, data_id, hex_map in weapons:
+                if data_id in seeded:
+                    continue
+                inv_row = self.db.execute(
+                    "SELECT item_db_id, extra_json, storage_type FROM vd_inventory_items "
+                    "WHERE sid=? AND data_id=? AND type_id=? ORDER BY item_db_id LIMIT 1", (sid, data_id, OUTFIT_ITEM),
+                ).fetchone()
+                occupied = (ct, equip_slot) in equipped_pairs
+                if not occupied and inv_row is None:
+                    db_id = self._reserve_item_ids_in_tx(sid)
+                    if db_id is None:
+                        continue
+                self.db.execute(
+                    "INSERT OR IGNORE INTO vd_outfit_color_slots("
+                    "sid, data_id, color_slot_id, hex_colors_json) VALUES (?, ?, 0, ?)",
+                    (sid, data_id, json.dumps({str(k): v for k, v in hex_map.items()}, separators=(",", ":"))),
+                )
+                if occupied:
+                    continue
+                if inv_row is None:
+                    extra = _default_outfit_extra(slot=equip_slot, char_type=ct, equip_ts=0)
+                    self.db.execute(
+                        "INSERT INTO vd_inventory_items("
+                        "sid, item_db_id, type_id, storage_type, data_id, amount, "
+                        "create_date_raw64, update_date_raw64, extra_json) "
+                        "VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)",
+                        (sid, db_id, OUTFIT_ITEM, STORAGE_INVENTORY, data_id, now, now, json.dumps(extra, separators=(",", ":"))),
+                    )
+                    equipped_pairs.add((ct, equip_slot))
+                elif inv_row[2] == STORAGE_INVENTORY:
+                    ex = json.loads(inv_row[1]) if inv_row[1] else _default_outfit_extra()
+                    if int(ex.get("equip_character_type_raw32", 0)) == 0 and int(ex.get("slot_raw32", 0)) == 0:
+                        ex["equip_character_type_raw32"] = ct
+                        ex["slot_raw32"] = equip_slot
                         self.db.execute(
-                            "INSERT INTO vd_inventory_items("
-                            "sid, item_db_id, type_id, storage_type, data_id, amount, "
-                            "create_date_raw64, update_date_raw64, extra_json) "
-                            "VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)",
-                            (sid, db_id, OUTFIT_ITEM, STORAGE_INVENTORY, data_id, now, now, json.dumps(extra, separators=(",", ":"))),
+                            "UPDATE vd_inventory_items SET extra_json=? WHERE sid=? AND item_db_id=?",
+                            (json.dumps(ex, separators=(",", ":")), sid, int(inv_row[0])),
                         )
                         equipped_pairs.add((ct, equip_slot))
-                    elif (ct, equip_slot) not in equipped_pairs:
-                        try:
-                            ex = json.loads(inv_row[1]) if inv_row[1] else _default_outfit_extra()
-                        except Exception:
-                            ex = _default_outfit_extra()
-                        if int(ex.get("equip_character_type_raw32", 0)) == 0 and int(ex.get("slot_raw32", 0)) == 0:
-                            ex["equip_character_type_raw32"] = ct
-                            ex["slot_raw32"] = equip_slot
-                            self.db.execute(
-                                "UPDATE vd_inventory_items SET extra_json=? WHERE sid=? AND item_db_id=?",
-                                (json.dumps(ex, separators=(",", ":")), sid, int(inv_row[0])),
-                            )
-                            equipped_pairs.add((ct, equip_slot))
+        return abilities
 
+    @staticmethod
     def get_owned_perks_by_char(
-        self, sid: int, ability_catalog: dict[str, dict[str, Any]]
+        by_char: dict[int, list[tuple[int, int]]], ability_catalog: dict[str, dict[str, Any]]
     ) -> dict[int, tuple[list[tuple[int, int]], dict[int, int]]]:
-        rows = self.db.execute(
-            "SELECT character_type, slot_id FROM vd_ability_slots WHERE sid=? ORDER BY slot_id",
-            (sid,),
-        ).fetchall()
+        rows = ((ct, slot) for ct, slots in by_char.items() for slot, _ in slots)
         per_char_list: dict[int, list[tuple[int, int]]] = {}
         per_char_final: dict[int, dict[int, int]] = {}
         for row_ct, slot_id in rows:
@@ -2337,39 +2544,28 @@ class GameStateStore:
 
     def get_account_exp(self, sid: int) -> int:
         row = self.db.execute(
-            "SELECT COALESCE(SUM(amount), 0) FROM vd_inventory_items WHERE sid=? AND data_id=50101001",
-            (sid,),
+            "SELECT COALESCE(SUM(amount), 0) FROM vd_inventory_items WHERE sid=? AND data_id=?",
+            (sid, ITEM_ACCOUNT_EXP),
         ).fetchone()
         return int(row[0]) if row and row[0] is not None else 0
 
+    @staticmethod
+    def _level_for_exp(exp: int) -> int:
+        return max((row["level"] for row in ACCOUNT_LEVELS if exp >= row["require_exp"]), default=1)
+
     def get_account_level(self, sid: int) -> int:
-        exp = self.get_account_exp(sid)
-        lvl_path = Path(__file__).resolve().parent / "data" / "account_levels.json"
-        if not lvl_path.exists():
-            return 1
-        levels = json.loads(lvl_path.read_text(encoding="utf-8"))
-        cur_lvl = 1
-        for row in levels:
-            lv = int(row.get("level", 1))
-            req = int(row.get("require_exp", 0))
-            if exp >= req and lv > cur_lvl:
-                cur_lvl = lv
-        return cur_lvl
+        return self._level_for_exp(self.get_account_exp(sid))
 
     def get_stat_pack_by_char(
         self, sid: int
     ) -> dict[int, tuple[dict[int, int], dict[int, int], dict[int, int]]]:
         lvl_bonus: dict[int, int] = {}
         level = self.get_account_level(sid)
-        if level > 1:
-            lvl_path = Path(__file__).resolve().parent / "data" / "account_levels.json"
-            if lvl_path.exists():
-                for row in json.loads(lvl_path.read_text(encoding="utf-8")):
-                    lv = int(row.get("level", 1))
-                    if 1 < lv <= level:
-                        for k, v in (row.get("add_stats") or {}).items():
-                            sk = int(k)
-                            lvl_bonus[sk] = lvl_bonus.get(sk, 0) + int(v)
+        for row in ACCOUNT_LEVELS:
+            if 1 < row["level"] <= level:
+                for k, v in row["add_stats"].items():
+                    sk = int(k)
+                    lvl_bonus[sk] = lvl_bonus.get(sk, 0) + int(v)
         add_vals: dict[int, int] = {}
         add_rates: dict[int, int] = {}
         stat_name_to_id = {
@@ -2390,45 +2586,16 @@ class GameStateStore:
             "MaxToleranceDecay": 14,
             "GroggyBonus": 15,
         }
-        data_dir = Path(__file__).resolve().parent / "data"
-        sp_path = data_dir / "ability_slot_perks.json"
-        pk_path = data_dir / "perks.json"
-        if sp_path.exists() and pk_path.exists():
-            slot_perks = json.loads(sp_path.read_text(encoding="utf-8"))
-            perks_by_key = {
-                (int(p["group"]), int(p["level"])): p
-                for p in json.loads(pk_path.read_text(encoding="utf-8"))
-            }
-            # Keep highest unlocked level per perk group (matches PerkPack semantics)
-            best_lv: dict[int, int] = {}
-            for (slot_id,) in self.db.execute(
-                "SELECT slot_id FROM vd_ability_slots WHERE sid=? AND character_type=255",
-                (sid,),
-            ).fetchall():
-                pair = slot_perks.get(str(int(slot_id)))
-                if not pair:
-                    continue
-                grp, lv = int(pair[0]), int(pair[1])
-                if lv > best_lv.get(grp, 0):
-                    best_lv[grp] = lv
-            for grp, lv in best_lv.items():
-                p = perks_by_key.get((grp, lv))
-                if not p:
-                    continue
-                act = int(p.get("action_type", 0))
-                args = p.get("args") or []
-                if len(args) >= 2 and act in (2, 6):
-                    sk = stat_name_to_id.get(str(args[0]))
-                    if sk is None:
-                        continue
-                    try:
-                        val = int(args[1])
-                    except ValueError:
-                        continue
-                    if act == 2:
-                        add_vals[sk] = add_vals.get(sk, 0) + val
-                    else:
-                        add_rates[sk] = add_rates.get(sk, 0) + val
+        for p in self._account_perks(sid):
+            act = int(p.get("action_type", 0))
+            args = p.get("args") or []
+            if len(args) < 2 or act not in (2, 6):
+                continue
+            sk = stat_name_to_id.get(str(args[0]))
+            if sk is None:
+                continue
+            values = add_vals if act == 2 else add_rates
+            values[sk] = values.get(sk, 0) + int(args[1])
 
         out: dict[int, tuple[dict[int, int], dict[int, int], dict[int, int]]] = {}
         for ct in (1, 2, 3, 4):
@@ -2441,159 +2608,171 @@ class GameStateStore:
     # ---- Weapon Crafting CRUD ----
 
     def query_weapon_crafting(self, sid: int) -> dict[int, tuple[bool, list[int], int]]:
+        unlocked = {did for did, in self.db.execute(
+            "SELECT data_id FROM vd_inventory_items WHERE sid=? AND storage_type=? AND amount>0 "
+            "AND data_id BETWEEN 40201001 AND 40201005", (sid, STORAGE_INVENTORY),
+        )}
+        info = {did: (True, [], 0) for did, recipe in WEAPON_RECIPES.items()
+                if recipe["unlock_item"] in unlocked}
         rows = self.db.execute(
-            "SELECT crafting_data_id, has_red_dot, crafted_db_ids_json, upgrade_level "
-            "FROM vd_weapon_crafting WHERE sid=? ORDER BY crafting_data_id",
-            (sid,),
-        ).fetchall()
-        return {
-            int(r[0]): (bool(r[1]), [int(x) for x in json.loads(r[2])], int(r[3]))
-            for r in rows
-        }
+            "SELECT crafting_data_id, has_red_dot, crafted_db_ids_json, upgrade_level, character_type "
+            "FROM vd_weapon_crafting WHERE sid=? ORDER BY crafting_data_id", (sid,),
+        )
+        for did, red, ids_json, lvl, character in rows:
+            recipe = WEAPON_RECIPES.get(did)
+            if recipe is None or recipe["character_type"] != character or (lvl and str(lvl) not in recipe["levels"]):
+                continue
+            # Preserve historical unlocks without treating a garment or another class's
+            # weapon as a product of this recipe. Keep the stored order and history.
+            ids = []
+            if ids_json != "[]":
+                products = self.db.execute(
+                    "SELECT i.item_db_id,i.data_id FROM json_each(CASE WHEN json_valid(?1) "
+                    "THEN CASE WHEN json_type(?1)='array' THEN ?1 END END) j "
+                    "JOIN vd_inventory_items i ON i.item_db_id=j.value "
+                    "WHERE j.type='integer' AND i.sid=?2 AND i.type_id=?3 AND i.amount=1 "
+                    "AND i.item_db_id>0 ORDER BY j.key", (ids_json, sid, OUTFIT_ITEM),
+                )
+                ids = list(dict.fromkeys(
+                    db_id for db_id, template in products
+                    if (fit := OUTFIT_FIT.get(template)) and character in fit["characters"]
+                    and fit["slots"] in ([1], [2])
+                ))
+            if did in info or ids or lvl:
+                info[did] = (bool(red), ids, lvl)
+        return info
 
-    def get_weapon_crafting_levels(self, sid: int) -> dict[int, int]:
-        rows = self.db.execute(
-            "SELECT character_type, COALESCE(SUM(upgrade_level), 0) "
-            "FROM vd_weapon_crafting WHERE sid=? GROUP BY character_type",
-            (sid,),
-        ).fetchall()
-        levels = {ct: 0 for ct in (1, 2, 3, 4)}
-        for ct, total in rows:
-            levels[int(ct)] = int(total)
+    def get_weapon_crafting_levels(self, sid: int, *, info=None) -> dict[int, int]:
+        levels = {ct: 0 for ct in DEFAULT_CHAR_ABILITIES}
+        if info is None:
+            info = self.query_weapon_crafting(sid)
+        for did, (_, _, level) in info.items():
+            recipe = WEAPON_RECIPES[did]
+            levels[recipe["character_type"]] += sum(
+                increase for stage, increase in recipe["levels"].items() if int(stage) <= level
+            )
         return levels
 
-    def _insert_catalog_item_in_tx(
-        self,
-        sid: int,
-        data_id: int,
-        catalog: dict[str, dict[str, Any]],
-        now: int,
-    ) -> dict[str, Any]:
-        self._seed_inventory_if_needed(sid)
-        db_id = self._next_item_db_id(sid)
-        type_id = _item_type_id(data_id, catalog)
-        extra = _default_outfit_extra() if type_id == OUTFIT_ITEM else None
-        extra_str = None if extra is None else json.dumps(extra, separators=(",", ":"))
-        self.db.execute(
-            "INSERT INTO vd_inventory_items("
-            "sid, item_db_id, type_id, storage_type, data_id, amount, "
-            "create_date_raw64, update_date_raw64, extra_json) "
-            "VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)",
-            (sid, db_id, type_id, STORAGE_INVENTORY, data_id, now, now, extra_str),
-        )
-        item: dict[str, Any] = {
-            "type": _TYPE_ID_TO_STR[type_id],
-            "item_db_id": db_id,
-            "storage_type_raw32": STORAGE_INVENTORY,
-            "data_id": data_id,
-            "amount": 1,
-            "create_date_raw64": now,
-            "update_date_raw64": now,
-        }
-        if extra is not None:
-            item.update(extra)
-        return item
+    def _pay_materials_in_tx(
+        self, sid: int, materials: list[list[int]]
+    ) -> tuple[list[dict[str, Any]], list[int]]:
+        changed, deleted = {}, []
+        for data_id, amount in materials:
+            if amount <= 0 or str(data_id) not in self.item_catalog:
+                raise BusinessRejected("Unknown recipe material")
+            rows = self.db.execute(
+                "SELECT item_db_id, amount FROM vd_inventory_items WHERE sid=? AND storage_type=? "
+                "AND data_id=? AND amount>0 ORDER BY item_db_id",
+                (sid, STORAGE_INVENTORY, data_id),
+            ).fetchall()
+            for db_id, qty in rows:
+                take = min(amount, qty)
+                spent = self._consume_item_in_tx(sid, db_id, take)
+                if not spent or not spent["ok"]:
+                    raise BusinessRejected("Material cannot be consumed")
+                changed.update((x["item_db_id"], x) for x in spent["changed"])
+                deleted.extend(spent["deleted"])
+                amount -= take
+                if not amount:
+                    break
+            if amount:
+                raise BusinessRejected("Insufficient crafting materials")
+        for item_id in deleted:
+            changed.pop(item_id, None)
+        return list(changed.values()), deleted
 
     def craft_weapon(
-        self,
-        sid: int,
-        crafting_data_id: int,
-        char_type: int,
-        catalog: dict[str, dict[str, Any]],
+        self, sid: int, crafting_data_id: int, char_type: int, catalog: dict[str, dict[str, Any]],
     ) -> dict[str, Any]:
-        did = int(crafting_data_id)
-        now = _now_toz_ticks()
-        changed_items: list[dict[str, Any]] = []
-        with self._write_tx():
-            row = self.db.execute(
-                "SELECT crafted_db_ids_json, upgrade_level, character_type "
-                "FROM vd_weapon_crafting WHERE sid=? AND crafting_data_id=?",
-                (sid, did),
-            ).fetchone()
-            db_ids = [] if row is None else [int(x) for x in json.loads(row[0])]
-            lvl = 0 if row is None else int(row[1])
-            ct = int(char_type) if row is None else int(row[2])
-            if str(did) in catalog:
-                granted = self._insert_catalog_item_in_tx(sid, did, catalog, now)
-                db_ids.append(int(granted["item_db_id"]))
-                changed_items.append(granted)
-            self.db.execute(
-                "INSERT INTO vd_weapon_crafting("
-                "sid, crafting_data_id, has_red_dot, crafted_db_ids_json, upgrade_level, character_type) "
-                "VALUES (?, ?, 0, ?, ?, ?) "
-                "ON CONFLICT(sid, crafting_data_id) DO UPDATE SET "
-                "has_red_dot=0, crafted_db_ids_json=excluded.crafted_db_ids_json",
-                (sid, did, json.dumps(db_ids, separators=(",", ":")), lvl, ct),
-            )
-            tot_row = self.db.execute(
-                "SELECT COALESCE(SUM(upgrade_level), 0) FROM vd_weapon_crafting WHERE sid=? AND character_type=?",
-                (sid, ct),
-            ).fetchone()
-            total_level = 0 if tot_row is None else int(tot_row[0])
-        return {
-            "result": 0,
-            "info": (False, db_ids, lvl),
-            "total_level": total_level,
-            "changed_items": changed_items,
-        }
+        return self._apply_weapon_recipe(sid, crafting_data_id, char_type, catalog, None)
 
     def upgrade_weapon(
         self, sid: int, crafting_data_id: int, target_level: int, char_type: int
     ) -> dict[str, Any]:
-        did = int(crafting_data_id)
-        lvl = int(target_level)
-        if not 0 <= lvl <= 255:
-            raise ValueError("TargetUpgradeLevel must fit u8")
-        with self._write_tx():
-            row = self.db.execute(
-                "SELECT crafted_db_ids_json, character_type "
-                "FROM vd_weapon_crafting WHERE sid=? AND crafting_data_id=?",
-                (sid, did),
-            ).fetchone()
-            db_ids_json = "[]" if row is None else str(row[0])
-            ct = int(char_type) if row is None else int(row[1])
-            self.db.execute(
-                "INSERT INTO vd_weapon_crafting("
-                "sid, crafting_data_id, has_red_dot, crafted_db_ids_json, upgrade_level, character_type) "
-                "VALUES (?, ?, 0, ?, ?, ?) "
-                "ON CONFLICT(sid, crafting_data_id) DO UPDATE SET "
-                "has_red_dot=0, upgrade_level=excluded.upgrade_level",
-                (sid, did, db_ids_json, lvl, ct),
-            )
-            tot_row = self.db.execute(
-                "SELECT COALESCE(SUM(upgrade_level), 0) FROM vd_weapon_crafting WHERE sid=? AND character_type=?",
-                (sid, ct),
-            ).fetchone()
-            total_level = 0 if tot_row is None else int(tot_row[0])
-        return {"result": 0, "target_level": lvl, "total_level": total_level}
+        return self._apply_weapon_recipe(sid, crafting_data_id, char_type, self.item_catalog, target_level)
+
+    def _apply_weapon_recipe(self, sid, did, char_type, catalog, target_level):
+        reject = {"result": 1, "info": None, "target_level": target_level, "total_level": 0,
+                  "changed_items": [], "deleted": []}
+        recipe = WEAPON_RECIPES.get(did)
+        if not recipe or recipe["character_type"] != char_type:
+            return reject
+        if target_level is None:
+            costs, output = recipe.get("materials"), recipe.get("results")
+            if not output or any(qty != 1 or _item_type_id(item, catalog) != OUTFIT_ITEM for item, qty in output):
+                return reject
+        else:
+            if str(target_level) not in recipe["levels"]:
+                return reject
+            costs = recipe.get("upgrade_materials", {}).get(str(target_level))
+            output = []
+        if not costs:
+            # A TArray header provides neither the item IDs nor the quantities.
+            return reject
+        try:
+            with self._write_tx():
+                info = self.query_weapon_crafting(sid)
+                if did not in info:
+                    return reject
+                _, ids, level = info[did]
+                if target_level is None:
+                    if ids:
+                        return reject
+                elif not ids or target_level != level + 1:
+                    return reject
+                changed, deleted = self._pay_materials_in_tx(sid, costs)
+                if output:
+                    for item, _ in output:
+                        if not self.db.execute(
+                            "SELECT 1 FROM vd_outfit_color_slots WHERE sid=? AND data_id=? AND color_slot_id=0",
+                            (sid, item),
+                        ).fetchone():
+                            raise BusinessRejected("Missing default weapon colours")
+                    created, _ = self._grant_items_in_tx(sid, output, catalog)
+                    ids = [it["item_db_id"] for it in created]
+                    changed.extend(created)
+                    changed.extend(self._pass_progress_in_tx(sid, [(21, str(did), 1)]))
+                else:
+                    level = target_level
+                self.db.execute(
+                    "INSERT INTO vd_weapon_crafting(sid, crafting_data_id, has_red_dot, crafted_db_ids_json, "
+                    "upgrade_level, character_type) VALUES (?, ?, 0, ?, ?, ?) "
+                    "ON CONFLICT(sid,crafting_data_id) DO UPDATE SET has_red_dot=0, "
+                    "crafted_db_ids_json=excluded.crafted_db_ids_json, upgrade_level=excluded.upgrade_level",
+                    (sid, did, json.dumps(ids, separators=(",", ":")), level, char_type),
+                )
+                info[did] = (False, ids, level)
+                total = self.get_weapon_crafting_levels(sid, info=info)[char_type]
+                return {"result": 0, "info": info[did], "target_level": level, "total_level": total,
+                        "changed_items": changed, "deleted": deleted}
+        except BusinessRejected:
+            return reject
 
     def clear_weapon_red_dots(self, sid: int, data_ids: list[int]) -> list[int]:
-        targets = [int(x) for x in data_ids]
         with self._write_tx():
-            for did in targets:
-                self.db.execute(
-                    "UPDATE vd_weapon_crafting SET has_red_dot=0 WHERE sid=? AND crafting_data_id=?",
-                    (sid, did),
-                )
-        return targets
+            unlocked = self.query_weapon_crafting(sid)
+            targets = [did for did in dict.fromkeys(data_ids) if did in unlocked]
+            self.db.executemany(
+                "INSERT INTO vd_weapon_crafting(sid, crafting_data_id, has_red_dot, crafted_db_ids_json, "
+                "upgrade_level, character_type) VALUES (?, ?, 0, '[]', 0, ?) "
+                "ON CONFLICT(sid,crafting_data_id) DO UPDATE SET has_red_dot=0",
+                [(sid, did, WEAPON_RECIPES[did]["character_type"]) for did in targets],
+            )
+            return targets
 
     # ---- Outfit / Dye / Boutique CRUD ----
 
     def _update_outfit_item_extra_in_tx(
         self, sid: int, row: tuple[Any, ...], extra: dict[str, Any], now: int
     ) -> dict[str, Any]:
-        db_id = int(row[0])
+        # Check the final state so a complete, explicit correction can replace a bad value.
+        item = _row_to_item_dict(row, extra=extra)
+        item["update_date_raw64"] = now
         self.db.execute(
             "UPDATE vd_inventory_items SET update_date_raw64=?, extra_json=? "
             "WHERE sid=? AND item_db_id=?",
-            (now, json.dumps(extra, separators=(",", ":")), sid, db_id),
+            (now, json.dumps(extra, separators=(",", ":")), sid, row[0]),
         )
-        item = _row_to_item_dict(row)
-        item["update_date_raw64"] = now
-        if "accessory_states" in extra:
-            extra = dict(extra)
-            extra["accessory_states"] = [(int(k), int(v)) for k, v in extra["accessory_states"]]
-        item.update(extra)
         return item
 
     def apply_outfit_update(
@@ -2606,57 +2785,69 @@ class GameStateStore:
         if int(char_type) not in (1, 2, 3, 4):
             raise ValueError(f"Unsupported playable character_type={char_type}")
         char_type = int(char_type)
+        if (any(s <= 0 for s in take_off_slots)
+                or any(s <= 0 or info is None or info[0] != s for s, info in wear_infos.items())):
+            raise BusinessRejected("Invalid or contradictory outfit slot")
         now = _now_toz_ticks()
         changed: dict[int, dict[str, Any]] = {}
-        assigned_db_ids: set[int] = set()
+        item_ids = set()
+        for slot, info in wear_infos.items():
+            fit = OUTFIT_FIT.get(info[1])
+            if not fit or char_type not in fit["characters"] or slot not in fit["slots"]:
+                raise BusinessRejected("Outfit does not fit this character and slot")
+            item_ids.add(info[1])
+        slots = set(take_off_slots).union(wear_infos)
+        if not slots:
+            return []
+        # Pull only requested instances and the items occupying this actor's target slots.
+        terms = ("json_extract(extra_json,'$.equip_character_type_raw32')=? "
+                 f"AND json_extract(extra_json,'$.slot_raw32') IN ({','.join('?' for _ in slots)})")
+        if item_ids:
+            terms += f" OR data_id IN ({','.join('?' for _ in item_ids)})"
         with self._write_tx():
             self._seed_inventory_if_needed(sid)
             rows = self.db.execute(
                 "SELECT item_db_id, type_id, storage_type, data_id, amount, "
                 "create_date_raw64, update_date_raw64, extra_json "
-                "FROM vd_inventory_items WHERE sid=? AND storage_type=? AND type_id=? ORDER BY item_db_id",
-                (sid, STORAGE_INVENTORY, OUTFIT_ITEM),
+                "FROM vd_inventory_items WHERE sid=? AND storage_type=? AND type_id=? "
+                f"AND ({terms}) ORDER BY item_db_id",
+                (sid, STORAGE_INVENTORY, OUTFIT_ITEM, char_type, *slots, *item_ids),
             ).fetchall()
-            parsed_rows: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
-            for r in rows:
-                ex = _default_outfit_extra() if r[7] is None else json.loads(r[7])
-                parsed_rows.append((r, ex))
-
-            def _unequip_slot(target_slot: int) -> None:
-                for r, ex in parsed_rows:
-                    if int(ex.get("equip_character_type_raw32", 0)) == char_type and int(ex.get("slot_raw32", 0)) == target_slot:
-                        ex["slot_raw32"] = 0
-                        ex["equip_character_type_raw32"] = 0
-                        changed[int(r[0])] = self._update_outfit_item_extra_in_tx(sid, r, ex, now)
-
-            for slot in take_off_slots:
-                _unequip_slot(int(slot))
-            for raw_slot, info in wear_infos.items():
-                if info is None:
-                    _unequip_slot(int(raw_slot))
-                    continue
-                wear_slot, item_data_id = int(info[0]), int(info[1])
-                target = None
-                for r, ex in parsed_rows:
-                    db_id = int(r[0])
-                    if int(r[3]) != item_data_id or db_id in assigned_db_ids:
+            # Resolve the whole batch against the original instances. A take-off
+            # and re-wear of the same item must keep its dyes and accessories.
+            requested = {slot: info[1] for slot, info in wear_infos.items()}
+            available = {}
+            worn = {}
+            for row in rows:
+                extra = _default_outfit_extra() if row[7] is None else json.loads(row[7])
+                owner = int(extra.get("equip_character_type_raw32", 0))
+                slot = int(extra.get("slot_raw32", 0))
+                if owner == char_type and slot in slots:
+                    if slot in worn:
+                        raise BusinessRejected("More than one outfit in the same slot")
+                    worn[slot] = row[0]
+                    if requested.get(slot) == row[3]:
+                        del requested[slot]
                         continue
-                    eq_char = int(ex.get("equip_character_type_raw32", 0))
-                    eq_slot = int(ex.get("slot_raw32", 0))
-                    if eq_char == char_type and eq_slot == wear_slot:
-                        target = (r, ex)
-                        break
-                    if eq_char in (0, char_type) and target is None:
-                        target = (r, ex)
-                if target is None:
+                elif (owner, slot) != (0, 0):
                     continue
-                r, ex = target
-                _unequip_slot(wear_slot)
-                ex["slot_raw32"] = wear_slot
-                ex["equip_character_type_raw32"] = char_type
-                ex["equip_datetime_raw64"] = now
-                assigned_db_ids.add(int(r[0]))
-                changed[int(r[0])] = self._update_outfit_item_extra_in_tx(sid, r, ex, now)
+                available[row[0]] = (row, extra)
+            destinations = {}
+            for slot, did in requested.items():
+                target = next((iid for iid, (row, _) in available.items()
+                               if row[3] == did and iid not in destinations), None)
+                if target is None:
+                    raise BusinessRejected("No available inventory instance for outfit")
+                destinations[target] = slot
+            for iid, (row, extra) in available.items():
+                dest = destinations.get(iid, 0)
+                if not dest and iid not in worn.values():
+                    continue
+                extra["slot_raw32"] = dest
+                extra["equip_character_type_raw32"] = char_type if dest else 0
+                if dest:
+                    extra["equip_datetime_raw64"] = now
+                changed[iid] = self._update_outfit_item_extra_in_tx(sid, row, extra, now)
         return [changed[k] for k in sorted(changed)]
 
     def apply_outfit_option_update(
@@ -2667,109 +2858,132 @@ class GameStateStore:
         color_slot_id: int,
         accessory_states: dict[int, int],
     ) -> list[dict[str, Any]]:
+        # The option request uses i32, but the inventory item contains u32 states.
+        if any(value < 0 for value in accessory_states.values()):
+            return []
         now = _now_toz_ticks()
         with self._write_tx():
             self._seed_inventory_if_needed(sid)
+            # The request identifies a worn slot only. A missing colour must not hide a second occupant.
             rows = self.db.execute(
-                "SELECT item_db_id, type_id, storage_type, data_id, amount, "
-                "create_date_raw64, update_date_raw64, extra_json "
-                "FROM vd_inventory_items WHERE sid=? AND storage_type=? AND type_id=? ORDER BY item_db_id",
-                (sid, STORAGE_INVENTORY, OUTFIT_ITEM),
+                "SELECT i.item_db_id, i.type_id, i.storage_type, i.data_id, i.amount, "
+                "i.create_date_raw64, i.update_date_raw64, i.extra_json, c.color_slot_id "
+                "FROM vd_inventory_items i LEFT JOIN vd_outfit_color_slots c "
+                "ON c.sid=i.sid AND c.data_id=i.data_id AND c.color_slot_id=? "
+                "WHERE i.sid=? AND i.storage_type=? AND i.type_id=? "
+                "AND json_extract(i.extra_json,'$.equip_character_type_raw32')=? "
+                "AND json_extract(i.extra_json,'$.slot_raw32')=? LIMIT 2",
+                (color_slot_id, sid, STORAGE_INVENTORY, OUTFIT_ITEM, char_type, slot),
             ).fetchall()
-            for r in rows:
-                ex = _default_outfit_extra() if r[7] is None else json.loads(r[7])
-                if int(ex.get("equip_character_type_raw32", 0)) == char_type and int(ex.get("slot_raw32", 0)) == int(slot):
-                    ex["color_slot_id_raw32"] = int(color_slot_id)
-                    merged = {int(k): int(v) for k, v in ex.get("accessory_states", [])}
-                    for k, v in accessory_states.items():
-                        merged[int(k)] = int(v)
-                    ex["accessory_states"] = [[k, v] for k, v in sorted(merged.items())]
-                    return [self._update_outfit_item_extra_in_tx(sid, r, ex, now)]
-        return []
+            if len(rows) != 1 or rows[0][8] is None:
+                return []
+            row = rows[0][:8]
+            ex = json.loads(row[7])
+            ex["color_slot_id_raw32"] = int(color_slot_id)
+            merged = {int(k): int(v) for k, v in ex.get("accessory_states", [])}
+            merged.update(accessory_states)
+            if len(merged) > MAX_INVENTORY_ITEMS:
+                return []
+            ex["accessory_states"] = [[k, v] for k, v in sorted(merged.items())]
+            return [self._update_outfit_item_extra_in_tx(sid, row, ex, now)]
+
+    def _merged_outfit_colors_in_tx(self, sid, did, csid, delta):
+        # A default colour can be present even if all eight dye flags are zero.
+        if did not in OUTFIT_FIT or not OUTFIT_FIT[did]["dyeable"]:
+            raise BusinessRejected("Outfit unavailable for dyeing")
+        row = self.db.execute(
+            "SELECT c.hex_colors_json FROM vd_outfit_color_slots c WHERE c.sid=? AND c.data_id=? "
+            "AND c.color_slot_id=? AND EXISTS(SELECT 1 FROM vd_inventory_items i "
+            "WHERE i.sid=c.sid AND i.data_id=c.data_id AND i.type_id=? AND i.storage_type=? AND i.amount=1)",
+            (sid, did, csid, OUTFIT_ITEM, STORAGE_INVENTORY),
+        ).fetchone()
+        if not row:
+            raise BusinessRejected("Missing outfit or colour slot")
+        colors = {int(k): v for k, v in json.loads(row[0]).items()}
+        for section, value in delta.items():
+            if (str(section) not in OUTFIT_COLORS[str(did)] or not isinstance(value, str)
+                    or len(value) not in (6, 8) or any(c not in "0123456789abcdefABCDEF" for c in value)):
+                raise BusinessRejected("Invalid colour section or value")
+            colors[section] = value
+        return colors
 
     def apply_outfit_dye(
         self, sid: int, dye_infos: dict[int, tuple[int, dict[int, str | None]] | None]
     ) -> dict[int, tuple[int, dict[int, str | None]]]:
-        modified: dict[int, tuple[int, dict[int, str | None]]] = {}
+        if not dye_infos:
+            raise BusinessRejected("Empty dye request")
+        modified = {}
         with self._write_tx():
-            for raw_did, entry in dye_infos.items():
-                if entry is None:
-                    continue
-                did = int(raw_did)
-                csid = int(entry[0])
-                hex_map = {int(k): v for k, v in entry[1].items()}
+            for did, entry in dye_infos.items():
+                if not entry or not entry[1]:
+                    raise BusinessRejected("Missing dye information")
+                csid, delta = entry
+                colors = self._merged_outfit_colors_in_tx(sid, did, csid, delta)
                 self.db.execute(
-                    "INSERT INTO vd_outfit_color_slots(sid, data_id, color_slot_id, hex_colors_json) "
-                    "VALUES (?, ?, ?, ?) ON CONFLICT(sid, data_id, color_slot_id) DO UPDATE SET "
-                    "hex_colors_json=excluded.hex_colors_json",
-                    (sid, did, csid, json.dumps({str(k): v for k, v in hex_map.items()}, separators=(",", ":"))),
+                    "UPDATE vd_outfit_color_slots SET hex_colors_json=? "
+                    "WHERE sid=? AND data_id=? AND color_slot_id=?",
+                    (json.dumps(colors, separators=(",", ":")), sid, did, csid),
                 )
-                modified[did] = (csid, hex_map)
+                modified[did] = (csid, colors)
         return modified
 
-    def buy_outfit_color_slot(
-        self, sid: int, item_data_id: int, hex_colors: dict[int, str | None]
-    ) -> dict[int, list[tuple[int, dict[int, str | None]]]]:
-        did = int(item_data_id)
-        hex_map = {int(k): v for k, v in hex_colors.items()}
+    def buy_outfit_color_slot(self, sid: int, did: int, hex_colors: dict[int, str | None]):
         with self._write_tx():
-            item_cnt = int(self.db.execute(
-                "SELECT COUNT(*) FROM vd_outfit_color_slots WHERE sid=? AND data_id=?",
-                (sid, did),
-            ).fetchone()[0])
-            total_cnt = int(self.db.execute(
-                "SELECT COUNT(*) FROM vd_outfit_color_slots WHERE sid=?", (sid,)
-            ).fetchone()[0])
-            if item_cnt >= 32 or total_cnt >= 1024:
-                raise ValueError("Outfit color slot capacity limit exceeded")
-            row = self.db.execute(
-                "SELECT COALESCE(MAX(color_slot_id), 0) FROM vd_outfit_color_slots "
-                "WHERE sid=? AND data_id=?",
+            colors = self._merged_outfit_colors_in_tx(sid, did, 0, hex_colors)
+            item_count, max_id = self.db.execute(
+                "SELECT COUNT(*), MAX(color_slot_id) FROM vd_outfit_color_slots WHERE sid=? AND data_id=?",
                 (sid, did),
             ).fetchone()
-            next_csid = int(row[0]) + 1
+            total_count, = self.db.execute(
+                "SELECT COUNT(*) FROM vd_outfit_color_slots WHERE sid=?", (sid,)
+            ).fetchone()
+            if not colors or item_count >= 32 or total_count >= 1024:
+                raise BusinessRejected("Outfit colour slot unavailable")
+            next_csid = max_id + 1
             self.db.execute(
-                "INSERT INTO vd_outfit_color_slots(sid, data_id, color_slot_id, hex_colors_json) "
-                "VALUES (?, ?, ?, ?)",
-                (sid, did, next_csid, json.dumps({str(k): v for k, v in hex_map.items()}, separators=(",", ":"))),
+                "INSERT INTO vd_outfit_color_slots(sid, data_id, color_slot_id, hex_colors_json) VALUES (?, ?, ?, ?)",
+                (sid, did, next_csid, json.dumps(colors, separators=(",", ":"))),
             )
-        return {did: [(next_csid, hex_map)]}
+            return {did: [(next_csid, colors)]}, self._pass_progress_in_tx(sid, [(26, "", 1)])
 
-    def buy_outfit_shop_item(
-        self, sid: int, data_id: int, catalog: dict[str, dict[str, Any]]
-    ) -> dict[str, Any]:
-        did = int(data_id)
-        now = _now_toz_ticks()
-        changed_items: list[dict[str, Any]] = []
-        color_add: dict[int, list[tuple[int, dict[int, str | None]]]] = {}
+    def buy_outfit_shop_item(self, sid: int, goods_id: int) -> dict[str, Any]:
+        goods = OUTFIT_GOODS.get(goods_id)
+        if goods is None or any(did in BLOCKED_OUTFITS for did, _ in goods["items"]):
+            raise BusinessRejected("Unavailable shop listing")
         with self._write_tx():
+            row = self.db.execute(
+                "SELECT c.character_type, COALESCE(s.buy_count, 0) FROM local_characters c "
+                "LEFT JOIN vd_outfit_shop s ON s.sid=c.sid AND s.data_id=? WHERE c.sid=?",
+                (goods_id, sid),
+            ).fetchone()
+            if row is None or row[0] not in goods["characters"] or row[1] >= goods["limit"]:
+                raise BusinessRejected("Character restriction or purchase limit")
+            # A listing may contain mutually exclusive variants of the same outfit.
+            grants = [(did, qty) for did, qty in goods["items"]
+                      if did not in OUTFIT_FIT or row[0] in OUTFIT_FIT[did]["characters"]]
+            if not grants:
+                raise BusinessRejected("No matching outfit variant")
+            changed, deleted = self._pay_materials_in_tx(sid, [(goods["cost_item"], goods["cost"])])
+            created, _ = self._grant_items_in_tx(sid, grants, self.item_catalog)
+            changed.extend(created)
+            color_add = {}
+            for did, _ in grants:
+                if did not in OUTFIT_FIT:
+                    continue
+                colors = OUTFIT_COLORS[str(did)]
+                added = self.db.execute(
+                    "INSERT INTO vd_outfit_color_slots(sid,data_id,color_slot_id,hex_colors_json) "
+                    "VALUES(?,?,0,?) ON CONFLICT(sid,data_id,color_slot_id) DO NOTHING",
+                    (sid, did, json.dumps(colors, separators=(",", ":"))),
+                )
+                if added.rowcount:
+                    color_add[did] = [(0, {int(k): v for k, v in colors.items()})]
             self.db.execute(
                 "INSERT INTO vd_outfit_shop(sid, data_id, buy_count) VALUES (?, ?, 1) "
                 "ON CONFLICT(sid, data_id) DO UPDATE SET buy_count=buy_count + 1",
-                (sid, did),
+                (sid, goods_id),
             )
-            if str(did) in catalog:
-                granted = self._insert_catalog_item_in_tx(sid, did, catalog, now)
-                changed_items.append(granted)
-                crows = self.db.execute(
-                    "SELECT color_slot_id, hex_colors_json FROM vd_outfit_color_slots "
-                    "WHERE sid=? AND data_id=? ORDER BY color_slot_id",
-                    (sid, did),
-                ).fetchall()
-                if crows:
-                    color_add[did] = [
-                        (int(r[0]), {int(k): v for k, v in json.loads(r[1]).items()})
-                        for r in crows
-                    ]
-                else:
-                    default_hex = {1: "FFFFFFFF", 2: "FFFFFFFF", 3: "FFFFFFFF"}
-                    self.db.execute(
-                        "INSERT INTO vd_outfit_color_slots(sid, data_id, color_slot_id, hex_colors_json) "
-                        "VALUES (?, ?, 0, ?)",
-                        (sid, did, json.dumps({str(k): v for k, v in default_hex.items()}, separators=(",", ":"))),
-                    )
-                    color_add[did] = [(0, default_hex)]
-        return {"changed_items": changed_items, "color_add": color_add}
+            return {"changed_items": changed, "deleted": deleted, "color_add": color_add}
 
     def get_outfit_color_slots_override(self, sid: int) -> bytes | None:
         rows = self.db.execute(
@@ -2791,32 +3005,95 @@ class GameStateStore:
             "SELECT data_id, buy_count FROM vd_outfit_shop WHERE sid=? ORDER BY data_id",
             (sid,),
         ).fetchall()
-        return {int(r[0]): int(r[1]) for r in rows}
+        return {did: count for did, count in rows if did in OUTFIT_GOODS}
 
     # ---- Gesture Presets & Body Shapes CRUD ----
 
-    def get_gesture_presets(self, sid: int) -> list[tuple[int, str | None, list[int]]]:
+    def owned_gestures(self, sid: int) -> dict[int, int]:
+        return {db_id: did for db_id, did in self.db.execute(
+            "SELECT item_db_id, data_id FROM vd_inventory_items WHERE sid=? AND type_id=? "
+            "AND storage_type=? AND amount=1 AND item_db_id>0 AND data_id BETWEEN 70000000 AND 70999999",
+            (sid, ITEM_BASE, STORAGE_INVENTORY),
+        ) if did in GESTURE_IDS}
+
+    def use_gesture(self, sid: int, item_id: int) -> tuple[bool, list[dict[str, Any]]]:
+        with self._write_tx():
+            if item_id not in self.owned_gestures(sid):
+                return False, []
+            return True, self._pass_progress_in_tx(sid, [(25, "", 1)])
+
+    @staticmethod
+    def _valid_gesture_preset(pid: int, name: str | None, slots: list[int], owned: dict[int, int]) -> bool:
+        # Requests and saved slots refer to inventory instances, not item templates.
+        return (type(pid) is int and 0 < pid < 1 << 63
+                and (name is None or (type(name) is str and len(name.encode("utf-8")) <= 1024))
+                and type(slots) is list and 1 <= len(slots) <= 8
+                and all(type(i) is int and i in owned for i in slots))
+
+    @staticmethod
+    def _reserved_preset(owned: dict[int, int]) -> list[tuple[int, str, list[int]]]:
+        # No item grants. Resolve each reserved slot to exactly one owned instance.
+        instances = {}
+        for instance, template in owned.items():
+            if template in RESERVED_GESTURES:
+                if template in instances:
+                    return []
+                instances[template] = instance
+        if len(instances) != len(RESERVED_GESTURES):
+            return []
+        return [(1, "", [instances[template] for template in RESERVED_GESTURES])]
+
+    def get_gesture_presets(self, sid: int, *, owned: dict[int, int] | None = None) -> list[tuple[int, str | None, list[int]]]:
         rows = self.db.execute(
             "SELECT preset_id, name, slots_json FROM vd_gesture_presets WHERE sid=? ORDER BY preset_id",
             (sid,),
         ).fetchall()
-        return [(int(r[0]), r[1], [int(x) for x in json.loads(r[2])]) for r in rows]
+        if len(rows) > MAX_ENTRIES:
+            return []
+        if owned is None:
+            owned = self.owned_gestures(sid)
+        if not rows:
+            return self._reserved_preset(owned)
+        presets = []
+        for pid, name, raw in rows:
+            try:
+                slots = json.loads(raw)
+            except (ValueError, TypeError):
+                continue
+            if self._valid_gesture_preset(pid, name, slots, owned):
+                presets.append((pid, name, slots))
+        return presets
 
     def update_gesture_presets(
         self, sid: int, changed: list[tuple[int, str | None, list[int]] | None]
     ) -> list[tuple[int, str | None, list[int]]]:
+        if not changed or len(changed) > MAX_ENTRIES:
+            raise BusinessRejected("Missing or oversized preset update")
         with self._write_tx():
+            owned = self.owned_gestures(sid)
+            ids = set()
             for entry in changed:
-                if entry is None:
-                    continue
-                pid, name, slots = int(entry[0]), entry[1], [int(x) for x in entry[2]]
+                if entry is None or not self._valid_gesture_preset(*entry, owned) or entry[0] in ids:
+                    raise BusinessRejected("Invalid or duplicate gesture preset")
+                ids.add(entry[0])
+            saved = {r[0] for r in self.db.execute("SELECT preset_id FROM vd_gesture_presets WHERE sid=?", (sid,))}
+            if not saved and 1 not in ids:
+                # Preserve the visible first preset on a first edit to a different set.
+                initial = self._reserved_preset(owned)
+                if initial:
+                    changed = initial + changed
+                    ids.add(1)
+            ids.update(saved)
+            if len(ids) > MAX_ENTRIES:
+                raise BusinessRejected("Merged gesture presets exceed the wire count")
+            for pid, name, slots in changed:
                 self.db.execute(
                     "INSERT INTO vd_gesture_presets(sid, preset_id, name, slots_json) "
                     "VALUES (?, ?, ?, ?) ON CONFLICT(sid, preset_id) DO UPDATE SET "
                     "name=excluded.name, slots_json=excluded.slots_json",
                     (sid, pid, name, json.dumps(slots, separators=(",", ":"))),
                 )
-        return self.get_gesture_presets(sid)
+            return self.get_gesture_presets(sid, owned=owned)
 
     def _list_body_shapes_in_tx(
         self, sid: int
@@ -2839,6 +3116,8 @@ class GameStateStore:
         ]
 
     def change_body_shape(self, sid: int, char_type: int, shape_id: int) -> bool:
+        if char_type not in DEFAULT_CHAR_ABILITIES or not 0 < shape_id < 1 << 63:
+            return False
         shape_int = int(shape_id)
         with self._write_tx():
             exists = self.db.execute(
@@ -2860,21 +3139,18 @@ class GameStateStore:
         char_type: int,
         add_infos: list[tuple[str | None, int, dict[int, int]] | None],
     ) -> list[tuple[int, int, int, str | None, int, dict[int, int]]]:
+        if (char_type not in DEFAULT_CHAR_ABILITIES or not add_infos or
+                any(info is None or not 0 <= info[1] < 1 << 63 for info in add_infos)):
+            raise BusinessRejected("Invalid body shape addition")
         added: list[tuple[int, int, int, str | None, int, dict[int, int]]] = []
         with self._write_tx():
-            cnt = int(self.db.execute(
-                "SELECT COUNT(*) FROM vd_body_shapes WHERE sid=?", (sid,)
-            ).fetchone()[0])
-            adding = sum(1 for info in add_infos if info is not None)
-            if cnt + adding > 64:
-                raise ValueError("Body shape capacity limit exceeded")
-            row = self.db.execute(
-                "SELECT COALESCE(MAX(shape_id), 0) FROM vd_body_shapes WHERE sid=?", (sid,)
+            count, maximum = self.db.execute(
+                "SELECT COUNT(*), COALESCE(MAX(shape_id), 0) FROM vd_body_shapes WHERE sid=?", (sid,)
             ).fetchone()
-            next_id = max(int(row[0]) + 1, 1)
+            if count + len(add_infos) > 64 or maximum + len(add_infos) >= 1 << 63:
+                raise BusinessRejected("Body shape capacity limit exceeded")
+            next_id = max(maximum + 1, 1)
             for info in add_infos:
-                if info is None:
-                    continue
                 tag, skin_id, opts = info[0], int(info[1]), {int(k): int(v) for k, v in info[2].items()}
                 shape_id = next_id
                 next_id += 1
@@ -2890,21 +3166,24 @@ class GameStateStore:
     def update_body_shapes(
         self,
         sid: int,
+        char_type: int,
         update_infos: dict[int, tuple[int, str | None, int, dict[int, int]] | None],
     ) -> list[tuple[int, int, int, str | None, int, dict[int, int]]]:
+        if (char_type not in DEFAULT_CHAR_ABILITIES or not update_infos or any(
+            info is None or info[0] != key or not 0 < key < 1 << 63 or not 0 <= info[2] < 1 << 63
+            for key, info in update_infos.items()
+        )):
+            raise BusinessRejected("Invalid body shape update")
         updated: list[tuple[int, int, int, str | None, int, dict[int, int]]] = []
         with self._write_tx():
-            for raw_id, info in sorted(update_infos.items()):
-                if info is None:
-                    continue
-                shape_id = int(info[0]) if int(info[0]) > 0 else int(raw_id)
+            for shape_id, info in sorted(update_infos.items()):
                 tag, skin_id, opts = info[1], int(info[2]), {int(k): int(v) for k, v in info[3].items()}
                 existing = self.db.execute(
                     "SELECT style_type, limited_character_type FROM vd_body_shapes WHERE sid=? AND shape_id=?",
                     (sid, shape_id),
                 ).fetchone()
-                if existing is None or skin_id < 0:
-                    continue
+                if existing is None or existing[1] not in (0, char_type):
+                    raise BusinessRejected("Body shape unavailable to this character")
                 st, lct = int(existing[0]), int(existing[1])
                 self.db.execute(
                     "UPDATE vd_body_shapes SET tag=?, skin_color_data_id=?, options_json=? "
@@ -2996,16 +3275,10 @@ class GameStateStore:
                 "VALUES (?, ?, ?, 2001, 0, ?, '')",
                 (sid, str(uid), session, hashlib.sha256(slot).hexdigest()),
             )
-            start_pos = struct.pack("<3f", 2151.68, 4347.31, -3233.29)
             self.db.execute(
                 "INSERT INTO vd_world_state(sid, uid, level_id, epoch, pending_town_marker, "
-                "town_baseline_pos, town_baseline_rev, updated_utc) VALUES (?, ?, 2001, 0, NULL, ?, 1, ?)",
-                (sid, str(uid), start_pos, now),
-            )
-            self.db.execute(
-                "INSERT OR REPLACE INTO fw2_positions(sid, level_id, epoch, position, revision) "
-                "VALUES (?, 2001, 0, ?, 1)",
-                (sid, start_pos),
+                "town_baseline_pos, town_baseline_rev, updated_utc) VALUES (?, ?, 2001, 0, ?, ?, 0, ?)",
+                (sid, str(uid), "Colhen_PlayerStartArea", bytes(12), now),
             )
             self.db.execute(
                 "INSERT INTO vd_story_state(sid, story_line, current_phase, current_done, "
@@ -3014,97 +3287,50 @@ class GameStateStore:
                     sid,
                     json.dumps([[1101010101, 0, False, 0]], separators=(",", ":")),
                     json.dumps([[110101, 1, 110101010]], separators=(",", ":")),
-                    json.dumps([3, 10, 11, 12], separators=(",", ":")),
+                    "[]",
                     now,
                 ),
             )
-            self._ensure_multi_char_defaults_in_tx(sid, base_fields)
-            self._unlock_safe_starter_outfits_in_tx(sid)
-            self._ensure_default_gestures_in_tx(sid)
-        self._base_fields_cache[sid] = base_fields
+            self._ensure_multi_char_defaults_in_tx(sid, base_fields, fresh=True)
+            self._seed_starter_items_in_tx(sid)
         return {"sid": sid, "slot": slot, "character_type": char_type, "name": name}
 
-    def _ensure_default_gestures_in_tx(self, sid: int) -> None:
-        default_gestures = (
-            70101001,
-            70101002,
-            70101003,
-            70101004,
-            70101005,
-            70101006,
-            70201007,
-            70201008,
-        )
-        owned = {
-            int(r[0])
-            for r in self.db.execute(
-                "SELECT data_id FROM vd_inventory_items WHERE sid=? AND data_id BETWEEN 70000000 AND 71000000",
-                (sid,),
-            ).fetchall()
-        }
-        now_ticks = _now_toz_ticks()
-        for gid in default_gestures:
-            if gid in owned:
+    def _seed_starter_items_in_tx(self, sid: int) -> None:
+        # Fresh Create only. Keep the two-copy policy, existing equipped items,
+        # the four known exclusions, and the original order of allocated IDs.
+        owned = Counter(did for did, in self.db.execute(
+            "SELECT data_id FROM vd_inventory_items WHERE sid=? AND (type_id=? OR data_id BETWEEN 70000000 AND 71000000)",
+            (sid, OUTFIT_ITEM),
+        ))
+        outfits, colors = [], {}
+        for key in sorted(self.item_catalog, key=int):
+            did = int(key)
+            if self.item_catalog[key]["category"] != 4 or did in BLOCKED_OUTFITS or owned[did] >= 2:
                 continue
-            db_id = self._next_item_db_id(sid)
-            self.db.execute(
-                "INSERT INTO vd_inventory_items("
-                "sid, item_db_id, type_id, storage_type, data_id, amount, "
-                "create_date_raw64, update_date_raw64, extra_json) "
-                "VALUES (?, ?, ?, ?, ?, 1, ?, ?, NULL)",
-                (sid, db_id, ITEM_BASE, STORAGE_INVENTORY, gid, now_ticks, now_ticks),
-            )
-
-    def _unlock_safe_starter_outfits_in_tx(self, sid: int) -> None:
-        cat_path = Path(__file__).resolve().parent / "data" / "item_catalog.json"
-        if not cat_path.exists():
+            outfits.extend([did] * (2 - owned[did]))
+            colors[key] = OUTFIT_COLORS.get(key) or {}
+        gestures = [did for did in RESERVED_GESTURES if not owned[did]]
+        if not outfits and not gestures:
             return
-        cat = json.loads(cat_path.read_text(encoding="utf-8"))
-        def_path = Path(__file__).resolve().parent / "data" / "outfit_default_colors.json"
-        default_colors = json.loads(def_path.read_text(encoding="utf-8")) if def_path.exists() else {}
-        blocked = {10301043, 10304036, 10305036, 10306008}
-        owned = {
-            int(r[0])
-            for r in self.db.execute(
-                "SELECT data_id FROM vd_inventory_items WHERE sid=? AND type_id=?",
-                (sid, OUTFIT_ITEM),
-            ).fetchall()
-        }
-        now_ticks = _now_toz_ticks()
-        extra = json.dumps(
-            {
-                "slot_raw32": 0,
-                "equip_character_type_raw32": 0,
-                "color_slot_id_raw32": 0,
-                "accessory_states": [],
-                "equip_datetime_raw64": 0,
-            },
-            separators=(",", ":"),
+        now = _now_toz_ticks()
+        first = self._reserve_item_ids_in_tx(sid, len(outfits) + len(gestures))
+        if first is None:
+            raise BusinessRejected("Insufficient capacity for starter items")
+        extra = json.dumps(_default_outfit_extra(), separators=(",", ":"))
+        for items, type_id, start, detail in ((outfits, OUTFIT_ITEM, first, extra),
+                                              (gestures, ITEM_BASE, first + len(outfits), None)):
+            if items:
+                self.db.execute(
+                    "INSERT INTO vd_inventory_items(sid,item_db_id,type_id,storage_type,data_id,amount,"
+                    "create_date_raw64,update_date_raw64,extra_json) "
+                    "SELECT ?,?+key,?,?,value,1,?,?,? FROM json_each(?)",
+                    (sid, start, type_id, STORAGE_INVENTORY, now, now, detail, json.dumps(items)),
+                )
+        self.db.execute(
+            "INSERT OR IGNORE INTO vd_outfit_color_slots(sid,data_id,color_slot_id,hex_colors_json) "
+            "SELECT ?,CAST(key AS INTEGER),0,value FROM json_each(?)",
+            (sid, json.dumps(colors, separators=(",", ":"))),
         )
-        for k in sorted(cat, key=lambda x: int(x)):
-            meta = cat[k]
-            oid = int(k)
-            if (
-                int(meta.get("category", 0)) != 4
-                or oid in blocked
-                or oid in owned
-            ):
-                continue
-            db_id = self._next_item_db_id(sid)
-            self.db.execute(
-                "INSERT INTO vd_inventory_items("
-                "sid, item_db_id, type_id, storage_type, data_id, amount, "
-                "create_date_raw64, update_date_raw64, extra_json) "
-                "VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)",
-                (sid, db_id, OUTFIT_ITEM, STORAGE_INVENTORY, oid, now_ticks, now_ticks, extra),
-            )
-            raw_colors = default_colors.get(str(oid))
-            colors_json = json.dumps(raw_colors, separators=(",", ":")) if raw_colors else "{}"
-            self.db.execute(
-                "INSERT OR IGNORE INTO vd_outfit_color_slots("
-                "sid, data_id, color_slot_id, hex_colors_json) VALUES (?, ?, 0, ?)",
-                (sid, oid, colors_json),
-            )
 
     def delete_character(self, uid: int, sid: int) -> bool:
         target = int(sid)
@@ -3129,6 +3355,7 @@ class GameStateStore:
             "vd_outfit_color_slots",
             "vd_outfit_shop",
             "vd_gesture_presets",
+            "vd_collected_loot",
             "vd_body_shapes",
             "vd_body_shape_usages",
             "vd_item_seq",
@@ -3148,7 +3375,6 @@ class GameStateStore:
             for tbl in tables:
                 if _table_exists(self.db, tbl):
                     self.db.execute(f'DELETE FROM "{tbl}" WHERE sid=?', (target,))
-        self._base_fields_cache.pop(target, None)
         return True
 
     # ---- BossRetry MapPointPack persistence ----
@@ -3159,44 +3385,62 @@ class GameStateStore:
         level_id: int,
         actor_label: str,
         *,
-        retry_boss_data_id: int = 0,
-        state: int = 2,
-        increment_count: bool = False,
+        retry_boss_data_id: int | None = None,
     ) -> None:
+        expected = RETRY_IDS.get(actor_label)
+        if not expected or retry_boss_data_id not in (None, expected) or map_point_target_level(actor_label) != level_id:
+            raise ValueError("Unregistered boss retry point")
         with self._write_tx():
-            row = self.db.execute(
-                "SELECT retry_boss_data_id, retry_count FROM vd_boss_retry_points WHERE sid=? AND actor_label=?",
-                (sid, actor_label),
-            ).fetchone()
-            if row is None:
-                self.db.execute(
-                    "INSERT INTO vd_boss_retry_points("
-                    "sid, level_id, actor_label, retry_boss_data_id, state, retry_count, next_retry_ticks) "
-                    "VALUES (?, ?, ?, ?, ?, ?, 0)",
-                    (sid, int(level_id), actor_label, int(retry_boss_data_id), int(state), 1 if increment_count else 0),
-                )
-            else:
-                new_count = int(row[1]) + (1 if increment_count else 0)
-                boss_id = int(retry_boss_data_id) if retry_boss_data_id else int(row[0])
-                self.db.execute(
-                    "UPDATE vd_boss_retry_points SET retry_boss_data_id=?, state=?, retry_count=? "
-                    "WHERE sid=? AND actor_label=?",
-                    (boss_id, int(state), new_count, sid, actor_label),
-                )
+            self.db.execute(
+                "INSERT INTO vd_boss_retry_points "
+                "(sid, level_id, actor_label, retry_boss_data_id, state, retry_count, next_retry_ticks) "
+                "VALUES (?, ?, ?, ?, 2, 0, 0) "
+                "ON CONFLICT(sid, actor_label) DO UPDATE SET "
+                "level_id=excluded.level_id, retry_boss_data_id=excluded.retry_boss_data_id",
+                (sid, level_id, actor_label, expected),
+            )
+
+    def start_retry(self, sid: int, epoch: int, label: str) -> None:
+        level_id = map_point_target_level(label)
+        with self._write_tx():
+            used = self.db.execute(
+                "UPDATE vd_world_state SET active_retry_label=?, updated_utc=? "
+                "WHERE sid=? AND epoch=? AND level_id=? AND active_retry_label IS NULL",
+                (label, _now(), sid, epoch, level_id),
+            )
+            if not used.rowcount or not self.db.execute(
+                "UPDATE vd_boss_retry_points SET retry_count=retry_count+1 "
+                "WHERE sid=? AND level_id=? AND actor_label=? AND retry_boss_data_id=? AND state=2",
+                (sid, level_id, label, RETRY_IDS[label]),
+            ).rowcount:
+                raise BusinessRejected("Retry unavailable or already in progress")
+
+    def _end_retry_in_tx(self, sid: int, label: str, epoch: int) -> None:
+        if not self.db.execute(
+            "UPDATE vd_world_state SET active_retry_label=NULL, updated_utc=? "
+            "WHERE sid=? AND level_id=? AND epoch=? AND active_retry_label=?",
+            (_now(), sid, map_point_target_level(label), epoch, label),
+        ).rowcount:
+            raise ValueError("Retry no longer belongs to the active world")
+
+    def end_retry(self, sid: int, label: str, epoch: int) -> None:
+        with self._write_tx():
+            self._end_retry_in_tx(sid, label, epoch)
 
     def get_boss_retry_points(self, sid: int) -> list[tuple[int, str, int, int, int]]:
         rows = self.db.execute(
-            "SELECT retry_boss_data_id, actor_label, state, retry_count, next_retry_ticks "
+            "SELECT retry_boss_data_id, actor_label, state, retry_count, next_retry_ticks, level_id "
             "FROM vd_boss_retry_points WHERE sid=? ORDER BY level_id, actor_label",
             (sid,),
         ).fetchall()
-        return [(int(r[0]), str(r[1]), int(r[2]), int(r[3]), int(r[4])) for r in rows]
+        return [(int(r[0]), str(r[1]), int(r[2]), int(r[3]), int(r[4])) for r in rows
+                if RETRY_IDS.get(r[1]) == r[0] and map_point_target_level(r[1]) == r[5]]
 
     # ---- Inscription CRUD ----
 
     def query_inscriptions(self, sid: int) -> dict[int, tuple[int, int, int]]:
         rows = self.db.execute(
-            "SELECT ins_id, enhance, equip_slot FROM vd_inscriptions WHERE sid=? ORDER BY ins_id",
+            "SELECT ins_id, enhance, equip_slot FROM vd_inscriptions WHERE sid=? ORDER BY rowid",
             (sid,),
         ).fetchall()
         return {
@@ -3204,74 +3448,76 @@ class GameStateStore:
             for idx, r in enumerate(rows)
         }
 
-    def enhance_inscription(self, sid: int, ins_id: int) -> tuple[int, int, int]:
-        iid = int(ins_id)
+    def enhance_inscription(self, sid: int, ins_id: int) -> tuple[int, int, int] | None:
+        if type(ins_id) is not int or not 0 < ins_id < 1 << 63:
+            return None
+        # Enhance is not an acquisition request. Preserve legacy owned records;
+        # an ID alone cannot tell us the owner, an unlock condition or an effect.
         with self._write_tx():
-            row = self.db.execute(
-                "SELECT enhance, equip_slot FROM vd_inscriptions WHERE sid=? AND ins_id=?",
-                (sid, iid),
+            return self.db.execute(
+                "UPDATE vd_inscriptions SET enhance=enhance+1 "
+                "WHERE sid=? AND ins_id=? AND enhance BETWEEN 0 AND 4294967294 "
+                "AND equip_slot BETWEEN 0 AND 4294967295 RETURNING ins_id, enhance, equip_slot",
+                (sid, ins_id),
             ).fetchone()
-            new_enh = 1 if row is None else int(row[0]) + 1
-            eq_slot = 0 if row is None else int(row[1])
-            self.db.execute(
-                "INSERT INTO vd_inscriptions(sid, ins_id, enhance, equip_slot) VALUES (?, ?, ?, ?) "
-                "ON CONFLICT(sid, ins_id) DO UPDATE SET enhance=excluded.enhance",
-                (sid, iid, new_enh, eq_slot),
-            )
-        return (iid, new_enh, eq_slot)
 
-    # ---- BattlePass CRUD ----
+    # ---- Battle Pass ----
+
+    def _pass_progress_in_tx(self, sid: int, actions: list[tuple[int, str, int]]) -> list[dict[str, Any]]:
+        """Advance only observed actions, in the transaction that accepted them."""
+        points = 0
+        for command, argument, amount in actions:
+            for mid in PASS_OBJECTIVES.get((command, argument), ()):
+                spec = PASS_MISSIONS[mid]
+                limit = spec["count"]
+                # Capped missions do not update or return a row. Only the
+                # transition that reaches the threshold awards season points.
+                advanced = self.db.execute(
+                    "INSERT INTO vd_battle_pass_missions(sid, season_id, mission_id, count) VALUES(?, ?, ?, ?) "
+                    "ON CONFLICT(sid, season_id, mission_id) DO UPDATE SET count=min(count+excluded.count, ?) "
+                    "WHERE count<? RETURNING count",
+                    (sid, BATTLE_PASS["season"], mid, min(amount, limit), limit, limit),
+                ).fetchone()
+                if advanced and advanced[0] == limit:
+                    points += spec["points"]
+        if not points:
+            return []
+        changed, _ = self._grant_items_in_tx(sid, [(BATTLE_PASS["point_item"], points)], self.item_catalog)
+        return changed
 
     def get_battle_pass_state(
         self, sid: int, season_id: int = 1
     ) -> tuple[list[tuple[int, int]], list[tuple[int, None]]]:
-        mrows = self.db.execute(
-            "SELECT mission_id, count FROM vd_battle_pass_missions "
-            "WHERE sid=? AND season_id=? ORDER BY mission_id",
-            (sid, int(season_id)),
-        ).fetchall()
-        rrows = self.db.execute(
-            "SELECT reward_id FROM vd_battle_pass_rewards "
-            "WHERE sid=? AND season_id=? ORDER BY reward_id",
-            (sid, int(season_id)),
-        ).fetchall()
-        return (
-            [(int(r[0]), int(r[1])) for r in mrows],
-            [(int(r[0]), None) for r in rrows],
+        if season_id != BATTLE_PASS["season"]:
+            return [], []
+        counts = dict(self.db.execute(
+            "SELECT mission_id, count FROM vd_battle_pass_missions WHERE sid=? AND season_id=?",
+            (sid, season_id),
+        ))
+        rewards = self.db.execute(
+            "SELECT reward_id FROM vd_battle_pass_rewards WHERE sid=? AND season_id=? ORDER BY reward_id",
+            (sid, season_id),
         )
-
-    def has_battle_pass_state(self, sid: int) -> bool:
+        # Project the catalog without manufacturing completed tasks or rewriting legacy rows.
         return (
-            self.db.execute(
-                "SELECT 1 FROM vd_battle_pass_rewards WHERE sid=? LIMIT 1", (sid,)
-            ).fetchone()
-            is not None
-            or self.db.execute(
-                "SELECT 1 FROM vd_battle_pass_missions WHERE sid=? LIMIT 1", (sid,)
-            ).fetchone()
-            is not None
+            [(mid, min(spec["count"], max(0, counts.get(mid, 0)))) for mid, spec in PASS_MISSIONS.items()],
+            [(rid, None) for rid, in rewards if rid in PASS_TIERS],
         )
 
     def receive_battle_pass_reward(
         self, sid: int, reward_id: int, season_id: int = 1
     ) -> tuple[bool, int]:
-        rid = int(reward_id)
-        with self._write_tx():
-            exists = self.db.execute(
-                "SELECT 1 FROM vd_battle_pass_rewards WHERE sid=? AND season_id=? AND reward_id=?",
-                (sid, int(season_id), rid),
-            ).fetchone()
-            if exists is not None:
-                return False, 241  # FailedBattlePassAlreadyRewarded
-            self.db.execute(
-                "INSERT INTO vd_battle_pass_rewards(sid, season_id, reward_id, received_utc) "
-                "VALUES (?, ?, ?, ?)",
-                (sid, int(season_id), rid, _now()),
-            )
-        return True, 0
+        if season_id != BATTLE_PASS["season"] or reward_id not in PASS_TIERS:
+            return False, 1
+        if self.db.execute(
+            "SELECT 1 FROM vd_battle_pass_rewards WHERE sid=? AND season_id=? AND reward_id=?",
+            (sid, season_id, reward_id),
+        ).fetchone():
+            return False, 241
+        # DT_BattlePassRewardData contains only array headers in this build's dump.
+        # Without item IDs and amounts a claim must not consume the tier.
+        return False, 1
 
-    def receive_all_battle_pass_rewards(
-        self, sid: int, season_id: int = 1
-    ) -> list[tuple[int, None]]:
-        _, received = self.get_battle_pass_state(sid, season_id)
-        return received
+    def receive_all_battle_pass_rewards(self, sid: int, season_id: int = 1) -> tuple[int, list]:
+        # The result is for newly issued rewards, never a replay of old claims.
+        return 1, []

@@ -8,6 +8,7 @@ import uuid
 from typing import Any, Callable
 
 from vd_server.errors import AmbiguousGameplayEvent, BusinessRejected, SessionPhaseError
+from vd_server.goal_events import decode_known_goal_events
 from vd_server.router import CleanWorldRouter
 from vd_server.state import GameStateStore
 from vd_server.wire import (
@@ -278,7 +279,6 @@ def serve_connection(
                 if ctx["uid"] is None:
                     raise ValueError("Character create requires auth")
                 created = store.create_character(ctx["uid"], ctx["session"], plain)
-                ctx["sid"] = created["sid"]
                 resp = encode_create_result(created["slot"])
                 conn.sendall(wrap_general(USER_SLOT_CREATE_RESULT, resp))
                 emit(
@@ -305,6 +305,17 @@ def serve_connection(
                 if ctx["uid"] is None:
                     raise ValueError("Gameplay intake requires auth")
                 guarded_gameplay_metadata(type_id, plain)
+                if type_id == GOAL_EVENT_UPDATE:
+                    state = router._require_state(conn, ctx)
+                    try:
+                        facts = decode_known_goal_events(plain, selector=1)
+                    except ValueError as exc:
+                        state.pending_kill_reports = 0
+                        state.awaiting_interaction_name = False
+                        emit("goal_schema_unsupported", message_type_id=hex(type_id), body_bytes=len(plain),
+                             level_id=state.level_id, error_type=type(exc).__name__, outcome="rejected_before_intake")
+                        conn.sendall(wrap_general(GOAL_EVENT_ACK, encode_u32_result(GOAL_EVENT_ACK, 1)))
+                        continue
                 jid = store.append_gameplay_intake(
                     uid=ctx["uid"],
                     session=ctx["session"],
@@ -315,9 +326,11 @@ def serve_connection(
                     ack = router.handle_monster_killed(conn, jid=jid, body=plain, ctx=ctx)
                     conn.sendall(wrap_general(MONSTER_KILLED_RESULT, ack))
                 else:
-                    ack = b"\0" + struct.pack("<II", GOAL_EVENT_ACK, 0)
-                    conn.sendall(wrap_general(GOAL_EVENT_ACK, ack))
-                    router.after_gameplay_ack(conn, jid=jid, body=plain, ctx=ctx)
+                    try:
+                        router.handle_goal_events(conn, jid=jid, facts=facts, state=state)
+                    except (AmbiguousGameplayEvent, BusinessRejected) as exc:
+                        emit("recoverable_request_rejected", message_type_id=hex(type_id), jid=jid, reason=exc.reason)
+                        conn.sendall(wrap_general(GOAL_EVENT_ACK, encode_u32_result(GOAL_EVENT_ACK, 1)))
             elif type_id in (
                 RED_DOT_OFF,
                 STORY_AUTO_PROGRESS_CHANGE,
@@ -346,14 +359,10 @@ def serve_connection(
                     )
                 elif type_id == DIFFICULTY_CHANGE:
                     diff = decode_u32_request(plain, DIFFICULTY_CHANGE)
-                    tsid = ctx["sid"]
-                    if tsid is None:
-                        own = store.query_owned_character(ctx["uid"])
-                        tsid = None if own is None else int(own["sid"])
-                    if tsid is not None:
-                        store.update_slot_settings(tsid, uid=ctx["uid"], difficulty=diff)
-                    out_id, resp = DIFFICULTY_CHANGE_RESULT, encode_u32_u32_result(DIFFICULTY_CHANGE_RESULT, 0, diff)
-                    emit("difficulty_change", sid=tsid, difficulty=diff)
+                    ok = ctx["sid"] is not None and store.update_slot_settings(
+                        ctx["sid"], uid=ctx["uid"], difficulty=diff
+                    )
+                    out_id, resp = DIFFICULTY_CHANGE_RESULT, encode_u32_u32_result(DIFFICULTY_CHANGE_RESULT, 0 if ok else 1, diff)
                 elif type_id == CONTROL_KEY_SET:
                     key_json = decode_string_request(plain, CONTROL_KEY_SET)
                     ok = ctx["sid"] is not None and store.update_slot_settings(
@@ -363,10 +372,21 @@ def serve_connection(
                 elif type_id == QUICK_SLOT_UPDATE:
                     if ctx["sid"] is None:
                         raise ValueError("QuickSlot update requires active Entry")
-                    delta = decode_quick_slot_update(plain)
-                    merged = store.update_quick_slots(ctx["sid"], delta)
+                    state = router._require_state(conn, ctx)
+                    try:
+                        delta = decode_quick_slot_update(plain)
+                    except ValueError:
+                        delta = None
+                    try:
+                        if delta is None or state.delivery_uncertain:
+                            raise BusinessRejected("Invalid quick slot request")
+                        merged = store.update_quick_slots(state.sid, delta)
+                        result = 0
+                    except BusinessRejected:
+                        merged = store.get_quick_slots(state.sid)
+                        result = 1
                     out_id = QUICK_SLOT_UPDATE_RESULT
-                    resp = encode_quick_slot_update_result(result=0, slots=merged)
+                    resp = encode_quick_slot_update_result(result=result, slots=merged)
                 elif type_id == ACCOUNT_OPTION_SET:
                     tail, opts = decode_account_option_set(plain, ACCOUNT_OPTION_SET)
                     ok = ctx["sid"] is not None and store.update_slot_settings(
@@ -377,7 +397,11 @@ def serve_connection(
                 elif type_id == ACCOUNT_LEVEL_QUERY:
                     decode_empty_request(plain, ACCOUNT_LEVEL_QUERY)
                     out_id = ACCOUNT_LEVEL_QUERY_RESULT
-                    acct_lvl = store.get_account_level(ctx["sid"]) if ctx["sid"] is not None else 1
+                    # The client also queries account level on the role screen.
+                    owned = store.query_owned_character(ctx["uid"])
+                    if ctx["sid"] is not None and (owned is None or owned["sid"] != ctx["sid"]):
+                        raise ValueError("Account level Slot mismatch")
+                    acct_lvl = store.get_account_level(owned["sid"]) if owned else 1
                     resp = encode_u32_u32_result(ACCOUNT_LEVEL_QUERY_RESULT, 0, acct_lvl)
                 elif type_id == MATCH_MMO:
                     town_id = decode_u32_request(plain, MATCH_MMO)
@@ -390,26 +414,31 @@ def serve_connection(
                         resp = encode_fellow_change_result(main_type=main_t, companion_type=comp_t, result=1)
                         emit("fellow_change", ok=False, reason="no_sid", main_type=main_t, companion_type=comp_t)
                     else:
-                        store.set_main_and_fellow(ctx["sid"], main_t, comp_t)
+                        state = router._require_state(conn, ctx)
+                        ok = (state.phase == "level_sent" and not state.delivery_uncertain
+                              and store.set_main_and_fellow(state.sid, main_t, comp_t))
                         out_id = FELLOW_CHANGE_RESULT
-                        resp = encode_fellow_change_result(main_type=main_t, companion_type=comp_t, result=0)
-                        emit("fellow_change", ok=True, sid=ctx["sid"], main_type=main_t, companion_type=comp_t)
+                        resp = encode_fellow_change_result(main_type=main_t, companion_type=comp_t, result=0 if ok else 1)
+                        emit("fellow_change", ok=ok, sid=ctx["sid"], main_type=main_t, companion_type=comp_t)
                 else:
                     decode_empty_request(plain, FELLOW_CLEAR)
                     if ctx["sid"] is None:
                         out_id, resp = FELLOW_CLEAR_RESULT, encode_u32_result(FELLOW_CLEAR_RESULT, 1)
                         emit("fellow_clear", ok=False, reason="no_sid")
                     else:
-                        store.set_fellow_companion(ctx["sid"], None)
-                        out_id, resp = FELLOW_CLEAR_RESULT, encode_u32_result(FELLOW_CLEAR_RESULT, 0)
-                        emit("fellow_clear", ok=True, sid=ctx["sid"])
+                        state = router._require_state(conn, ctx)
+                        ok = (state.phase == "level_sent" and not state.delivery_uncertain
+                              and store.set_fellow_companion(state.sid, None))
+                        out_id, resp = FELLOW_CLEAR_RESULT, encode_u32_result(FELLOW_CLEAR_RESULT, 0 if ok else 1)
+                        emit("fellow_clear", ok=ok, sid=ctx["sid"])
                 conn.sendall(wrap_general(out_id, resp))
             else:
                 emit(
                     "unhandled_frame",
                     message_type_id=hex(type_id),
                     body_bytes=len(plain),
-                    body_hex_prefix=plain[:64].hex(),
+                    level_id=ctx.get("level_id"),
+                    outcome="unhandled_no_reply",
                 )
     finally:
         router.release(conn)

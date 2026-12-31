@@ -20,7 +20,7 @@ _UNCHANGED = object()
 
 class Reader:
     def __init__(self, data):
-        if not isinstance(data, bytes) or len(data) > 65536:
+        if not isinstance(data, bytes) or len(data) > 262144:
             raise ValueError('Character body outside local bounds')
         self.data, self.position = data, 0
 

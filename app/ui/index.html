@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VD-Offline</title>
+<link rel="icon" href="seal.svg" type="image/svg+xml">
+<link rel="stylesheet" href="launcher.css">
+<script src="launcher.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="seal.svg" alt="">VD<span>OFFLINE</span></div>
+  <nav aria-label="主导航">
+    <button data-page="home" aria-current="page">首页</button>
+    <button data-page="saves">存档管理</button>
+    <button data-page="logs">运行日志</button>
+    <button data-page="settings">设置</button>
+    <button data-page="about">关于</button>
+  </nav>
+  <button data-act="theme" id="theme" class="quiet" title="切换到浅色" aria-label="切换主题"><i>&#xE706;</i></button>
+</header>
+<main>
+<section id="home">
+  <div id="hero">
+    <img id="custom" hidden alt="">
+    <div class="heroCopy">
+      <div class="subtitle"><b></b>洛奇英雄传<b></b></div>
+      <h1>反抗命运</h1>
+      <div class="latin">VINDICTUS <em>·</em> DEFYING FATE</div>
+      <div class="launchArea">
+        <button class="fire" id="launch" disabled><i>&#xE768;</i><span>正在检查</span></button>
+        <button class="quickSave" data-page="saves" title="切换当前存档"><i>&#xE74E;</i><span id="profile">读取存档</span><i>&#xE76C;</i></button>
+      </div>
+    </div>
+    <button id="changeArt" data-act="background" class="quiet lock" title="更换背景图" aria-label="更换背景图"><i>&#xEB9F;</i></button>
+  </div>
+  <div class="preflight">
+    <div class="row"><h2>运行前检查</h2><div class="rule"></div>
+      <button class="quiet lock" data-act="refresh"><i>&#xE72C;</i>重新检查</button>
+      <button class="accent updateButton" data-act="update" disabled><i aria-hidden="true">&#xE896;</i>一键更新</button>
+    </div>
+    <div class="updateStatus" role="status" hidden>
+      <span></span><progress max="100" aria-label="更新进度"></progress><b aria-hidden="true"></b>
+    </div>
+    <div id="checks"></div>
+  </div>
+</section>
+<section id="saves" class="page" hidden>
+  <div class="row"><h2>存档管理</h2><div class="actions">
+    <button class="quiet lock" data-act="refresh" title="刷新存档列表"><i>&#xE72C;</i>刷新</button>
+    <button class="lock" id="newSave"><i>&#xE710;</i>新建空白存档</button>
+    <button class="accent lock" data-act="backup" id="backup"><i>&#xE896;</i>备份当前存档</button></div></div>
+  <div class="scroll"><table><thead><tr><th>存档目录</th><th>characters.sqlite3</th><th>gameplay-events.sqlite3</th><th>操作</th></tr></thead><tbody id="profiles"></tbody></table></div>
+  <p id="empty" hidden>尚未找到存档目录。</p>
+  <p class="hint">备份会保存到 app\backups 下的独立时间戳目录。空白存档首次启动时自动初始化，已有存档缺少文件时会停止启动。</p>
+</section>
+<section id="logs" class="page" hidden>
+  <div class="row"><h2>运行日志</h2><div class="actions">
+    <button id="copy"><i>&#xE8C8;</i>复制日志</button><button id="clear"><i>&#xE74D;</i>清空视图</button></div></div>
+  <pre id="stream" tabindex="0" aria-label="本局日志"></pre>
+  <div class="row meta"><span id="lineCount"></span><label><input id="follow" type="checkbox" checked>自动滚动</label></div>
+</section>
+<section id="settings" class="page" hidden>
+  <div class="row"><h2>设置</h2></div>
+  <div class="setting"><strong>游戏程序</strong><div>
+    <div class="line"><input id="gamePath" readonly placeholder="尚未找到 Vindictus.exe"><button class="lock" data-act="browse">浏览…</button></div>
+    <p id="pythonPath" class="hint"></p>
+  </div></div>
+  <div class="setting"><strong>UserGame.ini</strong><div>
+    <div class="line"><span id="endpoint"></span><button class="lock" id="restore" data-act="restore">还原备份</button><button class="lock" id="patch" data-act="patch">一键修补</button></div>
+    <p class="hint">首次修补前会保留 UserGame.ini.vd_backup，原备份不会被覆盖。</p>
+  </div></div>
+  <form class="setting" id="display"><strong>画面与语言</strong><div>
+    <div class="line display">
+      <label><span class="sr">宽度</span><input id="width" type="number" required min="640" max="16384"></label>×
+      <label><span class="sr">高度</span><input id="height" type="number" required min="360" max="16384"></label>
+      <select id="mode" aria-label="窗口模式"><option value="2">窗口化</option><option value="1">无边框窗口</option><option value="0">全屏</option></select>
+      <select id="language" aria-label="游戏语言"><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
+      <button type="submit" class="accent lock">保存画面设置</button>
+    </div><p class="hint">只在点击保存时写入 GameUserSettings.ini。</p>
+  </div></form>
+  <div class="setting"><strong>启动器外观</strong><div>
+    <div class="line"><button data-act="theme" class="lock" id="themeText">切换为浅色</button>
+      <label>界面缩放<select id="zoom" class="lock"><option value="85">85%</option><option value="100">100%</option><option value="115">115%</option><option value="125">125%</option></select></label>
+      <button class="lock" data-act="background">选择背景图</button><button class="quiet lock" data-act="resetImage" id="resetImage">恢复默认</button>
+    </div><p class="hint" id="bgPath"></p>
+  </div></div>
+  <div class="setting"><strong>开发者</strong><div>
+    <label><input class="lock" type="checkbox" id="capture">记录 RPC 数据包</label>
+    <p class="hint">仅对下一次启动的服务设置 VD_CAPTURE_RPC。详细记录位于 app\runs，可能含个人数据，请勿公开。</p>
+  </div></div>
+</section>
+<section id="about" class="page" hidden>
+  <img src="seal.svg" alt="" width="82">
+  <h2>VD-Offline</h2>
+  <p class="version">当前版本 <span id="version">读取中…</span></p>
+  <p>洛奇英雄传：反抗命运 离线版</p>
+  <p class="credit">Echo Works / Auth3r</p>
+  <div class="projectLink">
+    <button data-act="project" class="quiet" title="在默认浏览器打开 GitHub 项目主页">github.com/Auth3r/VD-Offline <i aria-hidden="true">&#xE8A7;</i></button>
+    <button data-act="copyProject" class="quiet" title="复制项目地址"><i aria-hidden="true">&#xE8C8;</i>复制链接</button>
+  </div>
+  <div class="updates">
+    <div class="actions">
+      <button class="accent updateButton" data-act="update" disabled><i aria-hidden="true">&#xE896;</i>一键更新</button>
+      <button class="updateButton" data-act="updateLocal" disabled>选择本地更新包…</button>
+    </div>
+    <p class="hint">从项目的 GitHub 发布页获取更新。只更新程序，保留存档、设置和备份。</p>
+    <div class="updateStatus" role="status" hidden>
+      <span></span><progress max="100" aria-label="更新进度"></progress><b aria-hidden="true"></b>
+    </div>
+  </div>
+  <div class="declaration"><strong>免费开源 · 严禁倒卖</strong>
+  <p>仅供学习与交流，不含游戏本体。若你付费购买了本服务端，请立即申请退款。</p></div>
+</section>
+</main>
+<footer>
+  <span id="status"><b></b><span>正在检查</span></span><span id="footerInfo"></span>
+  <div class="projectLink">
+    <button data-act="project" class="quiet" title="在默认浏览器打开 GitHub 项目主页">github.com/Auth3r/VD-Offline <i aria-hidden="true">&#xE8A7;</i></button>
+    <button data-act="copyProject" class="quiet" title="复制项目地址" aria-label="复制 GitHub 项目地址"><i aria-hidden="true">&#xE8C8;</i></button>
+  </div>
+  <span class="edition">DEMO PREVIEW</span>
+</footer>
+<dialog id="newDialog">
+  <form id="create">
+    <h2>新建空白存档</h2>
+    <label>目录名称<input id="newName" required maxlength="64" autocomplete="off" placeholder="输入新目录名"></label>
+    <p class="hint">创建后会选中新存档，首次启动时自动初始化。已有存档会保留。</p>
+    <div class="actions"><button type="button" id="cancel">取消</button><button class="accent" type="submit">创建并选中</button></div>
+  </form>
+</dialog>
+<div id="notice" role="status" hidden></div>
+</body>
+</html>

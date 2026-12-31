@@ -3,6 +3,7 @@ import struct
 import sys
 
 from vd_server import TOOLS
+from vd_server.rules import RETRY_IDS
 
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
@@ -45,6 +46,7 @@ from toz_entry_codec import (  # noqa: E402
     ENTER_RESULT,
     FIELDS,
     encode_enter_result,
+    fresh_local_fields,
     parse_enter,
     validate_enter_result_identity,
 )
@@ -56,7 +58,7 @@ from toz_frame_codec import (  # noqa: E402
     encode_hello,
 )
 
-CAP = 65536
+CAP = 262144
 from toz_gameplay_journal import GOAL_EVENT_UPDATE, MONSTER_KILLED  # noqa: E402
 from toz_gameplay_minimum_markers import guarded_gameplay_metadata  # noqa: E402
 from toz_hello_codec import decode_initial_hello_data  # noqa: E402
@@ -65,6 +67,7 @@ from toz_item_update_codec import (  # noqa: E402
     BATTLE_ITEM,
     ITEM_BASE,
     ITEM_UPDATE,
+    MAX_ENTRIES as MAX_INVENTORY_ITEMS,
     OUTFIT_ITEM,
     decode_item_query_result,
     encode_item_query_result,
@@ -234,15 +237,34 @@ FELLOW_INFO = 0x2F17F8D1
 MAP_POINT_PACK = 0xB42DE08B
 BOSS_RETRY_MAP_POINT_INFO = 0x62BF319A
 MAP_POINT_PACK_SYNC = 0xEB4FCF2E
-CAMP_LOCATIONS = {
-    1001: "Campsite_Northruin01",
-    1002: "Campsite_Icevalley01",
-}
 DEFAULT_SPAWNS = {
     2001: "Colhen_PlayerStartArea",
     1001: "PlayerStart_Northruin01",
     1002: "PlayerStart_Icevalley01",
+    1501: "PlayerStart_IceValley_Hidden_01",
+    1502: "PlayerStart_Ainle_Hidden01",
 }
+# DT_MapPointData (current-map-points-v3-20261124), excluding disabled gaps.
+# Hidden battle entrances are reached via matching, never ordinary map travel.
+CAMP_LOCATIONS = {
+    1001: frozenset(f"Campsite_Northruin{i:02}" for i in (1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13)),
+    1002: frozenset(f"Campsite_Icevalley{i:02}" for i in (1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 14, 15, 16, 17)),
+}
+TOWN_MARKERS = frozenset({
+    "ColhenPlayerStart", "Colhen_PlayerStartArea", "Colhen_PlayerStartArea2",
+    "StoryStartPoint_Colhen_SL_C1EP1_05_01", "VinLandmark_Colhen_Blacksmith",
+    "VinLandmark_Colhen_church", "VinLandmark_Colhen_inn", "VinLandmark_Colhen_office",
+    "VinLandmark_Colhen_Shop", *(f"StoryPlayerStart{i:02}" for i in range(1, 7)),
+})
+BATTLE_MARKERS = {
+    label.lower(): (label, level_id)
+    for level_id, camps in CAMP_LOCATIONS.items()
+    for label in (*camps, DEFAULT_SPAWNS[level_id])
+}
+BATTLE_MARKERS.update({
+    label.lower(): (label, 1001 if label.startswith("BP_Retry_Northruin") else 1002)
+    for label in RETRY_IDS
+})
 COLHEN_POINTS = (b"Colhen_PlayerStartArea", b"Colhen_PlayerStartArea2")
 
 PERK_GROUP_LEVEL = 0x5EBC6424
@@ -741,7 +763,7 @@ def merge_map_point_pack(
     selector: int = 1,
     boss_retry_infos: list[tuple[int, str, int, int, int]] | tuple[tuple[int, str, int, int, int], ...] = (),
 ) -> bytes:
-    """Append activated campsite names and BossRetry infos while preserving existing entries."""
+    """Merge campsites and current retry data by actor label, preserving unrelated entries."""
     if selector not in (1, 2, 3) or type(raw) is not bytes:
         raise ValueError("Original MapPointPack and valid selector required")
     if raw == b"\1":
@@ -763,17 +785,17 @@ def merge_map_point_pack(
     if reader.take(1) != b"\0":
         raise ValueError("Nonnull BossRetry array required")
     boss_count = reader.u32()
-    boss_start = reader.position
-    seen_boss_labels: set[str] = set()
-    if boss_count == 0:
-        reader.finish()
-    else:
-        for _ in range(boss_count):
-            reader.typed(BOSS_RETRY_MAP_POINT_INFO)
-            reader.u64()
-            seen_boss_labels.add(reader.text())
-            reader.take(20)  # state:i32 + retry_count:i32 + kind:u32 + ticks:i64
-        reader.finish()
+    boss_entries = {}
+    for _ in range(boss_count):
+        start = reader.position
+        reader.typed(BOSS_RETRY_MAP_POINT_INFO)
+        reader.u64()
+        label = reader.text()
+        reader.take(20)
+        if label in boss_entries:
+            raise ValueError("Duplicate BossRetry actor label")
+        boss_entries[label] = raw[start:reader.position]
+    reader.finish()
 
     additions = []
     output_size = len(raw)
@@ -794,35 +816,21 @@ def merge_map_point_pack(
         additions.append(encoded)
         seen.add(name)
 
-    boss_additions = []
-    for retry_boss_data_id, actor_label, state, retry_count, next_retry_ticks in boss_retry_infos:
-        if actor_label in seen_boss_labels:
+    for data_id, label, state, count_used, ticks in boss_retry_infos:
+        if not data_id and label in boss_entries:
             continue
-        encoded_boss = encode_boss_retry_map_point_info(
-            retry_boss_data_id=retry_boss_data_id,
-            actor_label=actor_label,
-            state=state,
-            retry_count=retry_count,
-            next_retry_ticks=next_retry_ticks,
+        encoded = encode_boss_retry_map_point_info(
+            retry_boss_data_id=data_id, actor_label=label, state=state,
+            retry_count=count_used, next_retry_ticks=ticks,
         )
-        output_size += len(encoded_boss)
+        output_size += len(encoded) - len(boss_entries.get(label, b""))
         if output_size > 65536:
             raise ValueError("Merged MapPointPack exceeds limit")
-        boss_additions.append(encoded_boss)
-        seen_boss_labels.add(actor_label)
+        boss_entries[label] = encoded
 
-    if not additions and not boss_additions:
+    if not additions and not boss_retry_infos:
         return raw
-    boss_tail = (
-        raw[names_end:]
-        if not boss_additions
-        else (
-            b"\0"
-            + struct.pack("<I", boss_count + len(boss_additions))
-            + raw[boss_start:]
-            + b"".join(boss_additions)
-        )
-    )
+    boss_tail = b"\0" + struct.pack("<I", len(boss_entries)) + b"".join(boss_entries.values())
     return (
         raw[:count_pos]
         + struct.pack("<I", count + len(additions))
@@ -832,36 +840,29 @@ def merge_map_point_pack(
     )
 
 
+def encode_map_point_pack_sync(pack: bytes) -> bytes:
+    return b"\0" + struct.pack("<I", MAP_POINT_PACK_SYNC) + pack
+
+
 def map_point_target_level(point: str | bytes) -> int | None:
     text = point.decode("utf-8", errors="strict") if type(point) is bytes else point
-    if (
-        text in ("ColhenPlayerStart", "Colhen_PlayerStartArea", "Colhen_PlayerStartArea2")
-        or text.startswith(("Colhen", "VinLandmark_Colhen_", "StoryPlayerStart", "StoryStartPoint_Colhen_"))
-    ):
+    if text in TOWN_MARKERS:
         return 2001
-    if (
-        text == "PlayerStart_Northruin01"
-        or text.startswith(("Campsite_Northruin", "BP_Retry_Northruin"))
-    ):
-        return 1001
-    low = text.lower()
-    if (
-        low == "playerstart_icevalley01"
-        or low.startswith(("campsite_icevalley", "bp_retry_icevalley"))
-    ):
-        return 1002
-    return None
+    canonical = BATTLE_MARKERS.get(text.lower())
+    return None if canonical is None else canonical[1]
 
 
 def encode_non_town_level_reply(
     level_id: int,
     label: bytes | str,
     battle_json: bytes = b"{}",
+    *,
+    result: int = 0,
 ) -> bytes:
     label_bytes = label.encode("utf-8") if type(label) is str else label
     battle = encode_battle_info(payload_utf8=battle_json, selector=1)
     return encode_non_town_result(
-        result_raw=0,
+        result_raw=result,
         level_id_raw=int(level_id),
         label_utf8=label_bytes,
         battle_info_body=battle,
@@ -1179,6 +1180,8 @@ def decode_quick_slots_map(reader: Reader) -> dict[int, int]:
     out: dict[int, int] = {}
     for _ in range(count):
         key = struct.unpack("<i", reader.take(4))[0]
+        if key in out:
+            raise ValueError("Duplicate quick slot")
         val_marker = reader.take(1)
         if val_marker == b"\x01":
             out[key] = 0
@@ -1187,7 +1190,9 @@ def decode_quick_slots_map(reader: Reader) -> dict[int, int]:
             reader.typed(QUICK_SLOT_INFO)
             idx = struct.unpack("<i", reader.take(4))[0]
             did = reader.u64()
-            out[idx if key == idx else key] = did
+            if idx != key or did == 0:
+                raise ValueError("Contradictory quick slot entry")
+            out[key] = did
         else:
             raise ValueError("Canonical QuickSlotInfo marker required")
     return out
@@ -1290,6 +1295,8 @@ def _read_nullable_map(reader: Reader, key_fn, val_fn, *, max_items: int = MAX_E
     out = {}
     for _ in range(count):
         k = key_fn(reader)
+        if k in out:
+            raise ValueError("Duplicate wire map key")
         out[k] = val_fn(reader)
     return out
 
@@ -1806,10 +1813,11 @@ def decode_character_body_shape_pack(
     )
     usages = _read_nullable_map(reader, lambda r: r.u32(), lambda r: r.u64())
     reader.finish()
+    if any(v is None or sid != v[0] for sid, v in raw_shapes.items()):
+        raise ValueError("Invalid body shape or mismatched map key")
     shapes = {
         sid: (v[1], v[2], v[3], v[4], v[5])
         for sid, v in raw_shapes.items()
-        if v is not None
     }
     return shapes, usages
 

@@ -1,0 +1,7 @@
+/vd_server/** text eol=lf
+/app/** text eol=lf
+*.bat text eol=crlf
+*.dll binary
+*.exe binary
+*.ico binary
+*.png binary

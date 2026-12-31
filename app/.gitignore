@@ -1,0 +1,10 @@
+/bin/
+/config/
+/runs/
+/backups/
+/.verify/
+/candidate/
+/updates/
+/.selftest-*/
+/runtime/
+*.WebView2/
