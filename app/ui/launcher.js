@@ -31,7 +31,7 @@ function fix(key) {
   if (busy) return;
   switch (key) {
     case 'game': post('browse'); break;
-    case 'ini': if (state.canPatch) post('patch'); else page('settings'); break;
+    case 'ini': if (state.canPatch) post('patch'); else if (!state.ini) post('browse'); else note('请先退出游戏。'); break;
     case 'save': page('saves'); break;
     case 'ports': note('请关闭占用 27080 或 27081 的进程，再重新检查。'); break;
     case 'python': page('settings'); note('请在 runtime\\python 放置便携版，或安装带 SQLite 的 Python 3.10+ 及 cryptography 41+。'); break;
@@ -45,7 +45,7 @@ function renderChecks() {
     const names = element('div');
     names.append(element('strong', item.title), element('span', item.detail));
     el.append(element('i', icons[item.key]), names, element('i', item.ok ? '\uE73E' : '\uE783', 'mark'));
-    el.title = item.detail;
+    el.title = item.key === 'ini' && state.ini ? item.detail + '\n' + state.ini : item.detail;
     if (!item.ok) el.onclick = () => fix(item.key);
     $('checks').append(el);
   }
@@ -139,8 +139,12 @@ function render(s) {
   $('gamePath').title = $('gamePath').value = o.game;
   $('chooseGame').title = o.game ? '当前游戏程序 · ' + o.game : '选择 Vindictus.exe';
   $('pythonPath').textContent = 'Python · ' + (s.python || '未找到可用的 python.exe');
-  $('endpoint').textContent = s.checks.find(c => c.key === 'ini').ok ? '已指向 127.0.0.1:27080' :
-    s.canPatch ? '尚未指向本地服务' : '未找到配置文件';
+  const config = s.checks.find(c => c.key === 'ini');
+  $('endpoint').textContent = config.ok ? '已指向 127.0.0.1:27080' :
+    !s.ini ? '请先选择游戏本体' : !s.canPatch ? '请先退出游戏' :
+    s.iniExists === false ? '尚未创建' : '尚未指向本地服务';
+  $('iniPath').textContent = s.ini || '请选择游戏目录下的 Vindictus\\Binaries\\Win64\\Vindictus.exe';
+  $('patch').textContent = s.ini && s.iniExists === false ? '创建配置' : '一键修补';
   $('endpoint').title = s.ini;
   $('zoom').value = o.zoom;
   $('capture').checked = o.capture;

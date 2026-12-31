@@ -177,10 +177,12 @@ namespace VD.Launcher
         {
             if (checks == null) return;
             string ini = Paths.Ini(options.game);
+            bool editable = ini.Length != 0 && checks.Checks.Exists(c => c.key == "game" && c.ok);
             string bg = options.background;
             Send(new {
                 type = "state", options, profiles, checks = checks.Checks, ready = checks.Ready, stage, busy,
-                version = Program.Version, ini, canPatch = File.Exists(ini), canRestore = ini != "" && File.Exists(ini + ".vd_backup"),
+                version = Program.Version, ini, iniExists = File.Exists(ini), canPatch = editable,
+                canRestore = editable && File.Exists(ini + ".vd_backup"),
                 custom = File.Exists(bg) && ImageType(bg) != null, python = checks.Python
             });
         }
@@ -205,7 +207,13 @@ namespace VD.Launcher
                 CheckFileExists = true, RestoreDirectory = true, Multiselect = false })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return null;
-                if (game && !Paths.IsGame(dialog.FileName)) throw new InvalidDataException("请选择 Vindictus.exe。");
+                if (game)
+                {
+                    string selected = Paths.SelectedGame(dialog.FileName);
+                    if (selected.Length == 0)
+                        throw new InvalidDataException(@"请选择游戏目录内的 Vindictus\Binaries\Win64\Vindictus.exe。");
+                    return selected;
+                }
                 if (!game && ImageType(dialog.FileName) == null) throw new InvalidDataException("请使用 PNG、JPEG 或 WebP 图片。");
                 return dialog.FileName;
             }
@@ -329,9 +337,11 @@ namespace VD.Launcher
                         if (Paths.GameRunning()) throw new InvalidOperationException("请先退出游戏。");
                         if (!Paths.IsGame(options.game)) throw new InvalidOperationException("请先选择游戏程序。");
                         string ini = Paths.Ini(options.game);
+                        bool creating = action == "patch" && !File.Exists(ini);
                         if (action == "patch") GameIni.Patch(ini); else GameIni.Restore(ini);
                         await RefreshChecks();
-                        Notify(action == "patch" ? "UserGame.ini 已指向本地服务。" : "已从 .vd_backup 还原游戏配置。");
+                        Notify(creating ? "已创建 UserGame.ini 并指向本地服务。" :
+                               action == "patch" ? "UserGame.ini 已指向本地服务。" : "已从 .vd_backup 还原游戏配置。");
                         break;
                     case "new":
                         Profiles.Create(Paths.Saves, value);

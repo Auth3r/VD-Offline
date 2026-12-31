@@ -24,7 +24,7 @@ namespace VD.Launcher
         internal static readonly string Script = Path.Combine(Root, @"artifacts\reverse-cases\CASE-20261122-01\analysis\cdb-resumed-local-probe.txt");
         internal static string Ini(string exe)
         {
-            return String.IsNullOrEmpty(exe) ? "" : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(exe), @"..\..\Config\UserGame.ini"));
+            return IsGame(exe) ? Path.GetFullPath(Path.Combine(Path.GetDirectoryName(exe), @"..\..\Config\UserGame.ini")) : "";
         }
 
         internal static string First(params string[] paths)
@@ -100,16 +100,29 @@ namespace VD.Launcher
             return false;
         }
 
+        private const string GameSuffix = @"Vindictus\Binaries\Win64\Vindictus.exe";
+
         internal static bool IsGame(string file)
         {
-            return File.Exists(file) && String.Equals(Path.GetFileName(file), "Vindictus.exe", StringComparison.OrdinalIgnoreCase);
+            return File.Exists(file) && Path.GetFullPath(file).EndsWith(@"\" + GameSuffix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static string SelectedGame(string file)
+        {
+            if (!File.Exists(file) || !String.Equals(Path.GetFileName(file), "Vindictus.exe", StringComparison.OrdinalIgnoreCase))
+                return "";
+            string full = Path.GetFullPath(file);
+            if (IsGame(full)) return full;
+            // The copy beside the Vindictus directory is the outer launcher.
+            string inner = Path.Combine(Path.GetDirectoryName(full), GameSuffix);
+            return IsGame(inner) ? inner : "";
         }
 
         internal static string Game(string configured)
         {
-            if (IsGame(configured)) return Path.GetFullPath(configured);
+            string selected = SelectedGame(configured);
+            if (selected.Length != 0) return selected;
             const string folder = "Vindictus Defying Fate Demo";
-            const string suffix = @"Vindictus\Binaries\Win64\Vindictus.exe";
             // Keep an explicit selection first, then prefer the local installation.
             var dirs = new List<string> { Root, Path.Combine(Root, folder) };
             string parent = Path.GetDirectoryName(Root);
@@ -143,7 +156,7 @@ namespace VD.Launcher
             }
             foreach (string lib in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
                 dirs.Add(Path.Combine(lib, @"steamapps\common", folder));
-            return First(dirs.Select(x => Path.Combine(x, suffix)).ToArray());
+            return First(dirs.Select(x => Path.Combine(x, GameSuffix)).ToArray());
         }
 
         internal static bool Available(int port)
@@ -235,12 +248,13 @@ namespace VD.Launcher
             bool valid = Paths.IsGame(exe), running = Paths.GameRunning();
             Checks.Add(new Check("game", "游戏本体", valid && !running, running ? "游戏已在运行" : valid ? "Vindictus.exe" : "选择 Vindictus.exe"));
             bool local = false;
-            string info = "未找到 UserGame.ini";
+            string info = !valid ? "请先选择游戏本体" : "点击创建 UserGame.ini";
             if (File.Exists(ini))
             {
                 try { local = GameIni.IsLocal(ini); info = local ? "127.0.0.1:27080" : "点击修补本地地址"; }
                 catch (Exception ex) { info = ex.Message; }
             }
+            if (valid && running && !local) info = "请先退出游戏";
             Checks.Add(new Check("ini", "本地配置", local, info));
             ProfileInfo current = profiles.Find(p => p.name.Equals(options.profile, StringComparison.OrdinalIgnoreCase));
             Checks.Add(new Check("save", "当前存档", current != null && (current.usable || current.empty),

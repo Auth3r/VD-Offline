@@ -47,13 +47,14 @@ namespace VD.Launcher
 
         internal static void Patch(string file)
         {
-            byte[] original = File.ReadAllBytes(file);
+            bool exists = File.Exists(file);
+            byte[] original = exists ? File.ReadAllBytes(file) : new byte[0];
             var doc = new IniFile(original);
             if (PointsToLocal(doc)) return;
             doc.Set(Release, Endpoint, "\"" + LocalUrl + "\"");
             string backup = file + ".vd_backup";
-            if (!File.Exists(backup)) WriteAtomic(backup, original, false);
-            WriteAtomic(file, doc.Bytes(), true);
+            if (exists && !File.Exists(backup)) WriteAtomic(backup, original, false);
+            WriteAtomic(file, doc.Bytes(), exists);
         }
 
         internal static void Restore(string file)

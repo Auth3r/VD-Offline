@@ -278,6 +278,12 @@ WORLD_OUTER_IDS = frozenset(
 ACTIVATED = "Interaction.State.Common.Activated"
 
 
+def _menu_contents(ids: list[int]) -> list[int]:
+    # The demo crashes when opening Battle Pass. Its content ID is 15 (type 12).
+    # Keep the earned unlock in storage and the mandatory season pack in Entry.
+    return [cid for cid in ids if cid != 15]
+
+
 @dataclass
 class ConnState:
     uid: int
@@ -483,7 +489,7 @@ class CleanWorldRouter:
             base_fields=snap["base_fields"],
             goals=snap["goals"],
             stories=snap["stories"],
-            contents_ids=snap["contents"],
+            contents_ids=_menu_contents(snap["contents"]),
             campsite_names=snap["campsites"],
             boss_retry_infos=snap.get("boss_retry_infos", ()),
             ability_pack_bytes=encode_ability_pack(abilities),
@@ -530,7 +536,8 @@ class CleanWorldRouter:
         )
         ctx["sid"] = sid
         ctx["level_id"] = None
-        self.emit("entry_sent", sid=sid, level_id=snap["level_id"], body_bytes=len(reply))
+        self.emit("entry_sent", sid=sid, level_id=snap["level_id"], body_bytes=len(reply),
+                  pass_missions=len(bp_missions))
         self.emit("skill_sync_sent", sid=sid, skill_ids=skill_ids)
         return {"response_sent": True}
 
@@ -1146,13 +1153,16 @@ class CleanWorldRouter:
         if type_id == BATTLE_PASS_SEASON_INFO_QUERY:
             season_id = decode_u64_request(body, BATTLE_PASS_SEASON_INFO_QUERY)
             missions, received = self.store.get_battle_pass_state(state.sid, season_id)
+            result = 0 if season_id == BATTLE_PASS["season"] else 1
             reply = encode_battle_pass_season_info_query_result(
-                result=0 if season_id == BATTLE_PASS["season"] else 1,
+                result=result,
                 season_id=season_id,
                 missions=missions,
                 received_rewards=received,
             )
             self._send(conn, BATTLE_PASS_SEASON_INFO_QUERY_RESULT, reply)
+            self.emit("battle_pass_season_sent", season_id=season_id, result=result,
+                      missions=len(missions), received_count=len(received), body_bytes=len(reply))
             return {"response_sent": True}
         if type_id == BATTLE_PASS_RECEIVE_REWARD:
             reward_id = decode_u64_request(body, BATTLE_PASS_RECEIVE_REWARD)
@@ -1240,7 +1250,7 @@ class CleanWorldRouter:
         state.pending_kill_reports += 1
         self._send_item_update_if_any(conn, changed_items)
         if unlocked:
-            self._send_notice(conn, state, CONTENTS_UNLOCKED_NOTICE, encode_contents_unlocked_body(unlocked))
+            self._send_contents_unlocks(conn, state, (unlocked, None))
         if new_level > old_level:
             self.emit(
                 "account_level_up",
@@ -1580,7 +1590,7 @@ class CleanWorldRouter:
             changed, rewards, unlocked = loot
             self._send_item_update_if_any(conn, changed)
             if unlocked:
-                self._send_notice(conn, state, CONTENTS_UNLOCKED_NOTICE, encode_contents_unlocked_body(unlocked))
+                self._send_contents_unlocks(conn, state, (unlocked, None))
             self.emit("loot_collected", level_id=state.level_id, actor_label=pickup[2], jid=jid,
                       rewards=rewards, item_reward_issued=bool(rewards))
         if not matched_gids and (retry or normal_count or field_kills):
@@ -1691,7 +1701,9 @@ class CleanWorldRouter:
         newly_unlocked, flask = committed
         if not newly_unlocked:
             return []
-        self._send_notice(conn, state, CONTENTS_UNLOCKED_NOTICE, encode_contents_unlocked_body(newly_unlocked))
+        visible = _menu_contents(newly_unlocked)
+        if visible:
+            self._send_notice(conn, state, CONTENTS_UNLOCKED_NOTICE, encode_contents_unlocked_body(visible))
         if flask is not None:
             changed_items, qslots, qchanged = flask
             self._send_item_update_if_any(conn, changed_items)

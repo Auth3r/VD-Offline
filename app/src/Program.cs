@@ -17,7 +17,7 @@ namespace VD.Launcher
 {
     internal static class Program
     {
-        internal const string Build = "1.1.1";
+        internal const string Build = "1.1.2";
         internal const string ProjectUrl = "https://github.com/Auth3r/VD-Offline";
         internal const string Version = "Demo Preview · v" + Build;
         internal const string Origin = "https://vd-launcher.invalid";
@@ -108,6 +108,19 @@ namespace VD.Launcher
                     var loaded = Settings.Load(file);
                     Require(loaded.capture && loaded.theme == "light" && loaded.zoom == 125 && loaded.profile == "fixture", "settings round-trip");
                     Console.WriteLine("PASS settings create / replace / reload");
+                    string outer = Path.Combine(temp, "Vindictus.exe");
+                    string inner = Path.Combine(temp, @"Vindictus\Binaries\Win64\Vindictus.exe");
+                    Directory.CreateDirectory(Path.GetDirectoryName(inner));
+                    File.WriteAllBytes(outer, new byte[0]);
+                    Require(!Paths.IsGame(outer) && Paths.Ini(outer) == "" && Paths.SelectedGame(outer) == "", "wrong executable");
+                    File.WriteAllBytes(inner, new byte[0]);
+                    Require(Paths.Game(outer) == inner && Paths.SelectedGame(inner) == inner, "resolve inner game");
+                    string missing = Paths.Ini(inner);
+                    Require(missing == Path.Combine(temp, @"Vindictus\Config\UserGame.ini") && !File.Exists(missing), "config target");
+                    GameIni.Patch(missing);
+                    GameIni.Patch(missing);
+                    Require(GameIni.IsLocal(missing) && !File.Exists(missing + ".vd_backup"), "create missing config");
+                    Console.WriteLine("PASS select inner executable / create missing UserGame.ini");
                     string fixture = Path.Combine(temp, "UserGame.ini");
                     string original = "[/Script/Vindictus.VinReleaseEnvironment]\r\nEndPointJsonUrl=\"https://example.invalid/\"\r\nOther=1\r\n";
                     File.WriteAllText(fixture, original);
