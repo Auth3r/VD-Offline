@@ -54,7 +54,7 @@
     <button class="accent lock" data-act="backup" id="backup"><i>&#xE896;</i>备份当前存档</button></div></div>
   <div class="scroll"><table><thead><tr><th>存档目录</th><th>characters.sqlite3</th><th>gameplay-events.sqlite3</th><th>操作</th></tr></thead><tbody id="profiles"></tbody></table></div>
   <p id="empty" hidden>尚未找到存档目录。</p>
-  <p class="hint">备份会保存到 app\backups 下的独立时间戳目录。空白存档首次启动时自动初始化，已有存档缺少文件时会停止启动。</p>
+  <p class="hint">备份会保存到 app\backups 下的独立时间戳目录。新建空白存档会自动初始化并选中，直接启动即可创建角色。</p>
 </section>
 <section id="logs" class="page" hidden>
   <div class="row"><h2>运行日志</h2><div class="actions">
@@ -129,7 +129,7 @@
   <form id="create">
     <h2>新建空白存档</h2>
     <label>目录名称<input id="newName" required maxlength="64" autocomplete="off" placeholder="输入新目录名"></label>
-    <p class="hint">创建后会选中新存档，首次启动时自动初始化。已有存档会保留。</p>
+    <p class="hint">创建后会初始化全新空白存档并自动选中，不会改动已有存档。</p>
     <div class="actions"><button type="button" id="cancel">取消</button><button class="accent" type="submit">创建并选中</button></div>
   </form>
 </dialog>

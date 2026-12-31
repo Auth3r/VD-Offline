@@ -34,7 +34,7 @@ function fix(key) {
     case 'ini': if (state.canPatch) post('patch'); else if (!state.ini) post('browse'); else note('请先退出游戏。'); break;
     case 'save': page('saves'); break;
     case 'ports': note('请关闭占用 27080 或 27081 的进程，再重新检查。'); break;
-    case 'python': page('settings'); note('请在 runtime\\python 放置便携版，或安装带 SQLite 的 Python 3.10+ 及 cryptography 41+。'); break;
+    case 'python': page('settings'); note('请在 runtime\\python 放置便携版，或安装支持 SQLite 的 Python 3.10 及以上版本。'); break;
     case 'engine': note('请放置 VDGameRunner.exe，或安装 x64 CDB 并保留项目启动脚本。'); break;
   }
 }
@@ -50,8 +50,7 @@ function renderChecks() {
     $('checks').append(el);
   }
 }
-function fileCell(file, empty) {
-  if (empty) return element('td', '待初始化');
+function fileCell(file) {
   if (!file) return element('td', '缺失', 'missing');
   const size = file.size > 1048575 ? (file.size / 1048576).toFixed(2) + ' MB' :
     file.size > 1023 ? (file.size / 1024).toFixed(1) + ' KB' : file.size + ' B';
@@ -68,7 +67,7 @@ function renderProfiles() {
     title.append(element('strong', profile.name));
     if (current) title.append(element('span', '当前', 'chosen'));
     if (!profile.usable) {
-      const warning = element('small', profile.empty ? '首次启动时初始化' : '文件不完整', 'missing');
+      const warning = element('small', '文件不完整', 'missing');
       warning.title = profile.detail;
       title.append(warning);
     }
@@ -80,7 +79,7 @@ function renderProfiles() {
       use.onclick = () => post('select', profile.name);
       actions.append(use);
     }
-    row.append(title, fileCell(profile.characters, profile.empty), fileCell(profile.events, profile.empty), actions);
+    row.append(title, fileCell(profile.characters), fileCell(profile.events), actions);
     $('profiles').append(row);
   }
 }
@@ -127,7 +126,7 @@ function phase() {
     $('patch').disabled = busy || !state.canPatch || state.checks.find(c => c.key === 'ini').ok;
     $('restore').disabled = busy || !state.canRestore;
     $('resetImage').disabled = busy || !state.options.background;
-    $('backup').disabled = busy || !state.profiles.some(p => p.usable && p.name.toLowerCase() === state.options.profile.toLowerCase());
+    $('backup').disabled = busy || !state.checks.find(c => c.key === 'save').ok;
   }
 }
 function render(s) {

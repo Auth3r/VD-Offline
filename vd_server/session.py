@@ -1,4 +1,5 @@
 """Clean Toz TCP session handler: RSA/AES handshake + general frame loop."""
+import os
 import secrets
 import socket
 import struct
@@ -9,7 +10,7 @@ from typing import Any, Callable
 
 from vd_server.errors import AmbiguousGameplayEvent, BusinessRejected, SessionPhaseError
 from vd_server.goal_events import decode_known_goal_events
-from vd_server.router import CleanWorldRouter
+from vd_server.router import CleanWorldRouter, emit_rpc_capture
 from vd_server.state import GameStateStore
 from vd_server.wire import (
     ACCOUNT_LEVEL_QUERY,
@@ -191,6 +192,13 @@ def serve_connection(
         "level_id": None,
     }
 
+    def update_settings(**changes: Any) -> bool:
+        target_sid = ctx["sid"]
+        if target_sid is None:
+            owned = store.query_owned_character(ctx["uid"])
+            target_sid = owned["sid"] if owned is not None else None
+        return target_sid is not None and store.update_slot_settings(target_sid, uid=ctx["uid"], **changes)
+
     # 2. General frame dispatch loop
     try:
         while not stop_event.is_set():
@@ -225,6 +233,12 @@ def serve_connection(
                 continue
             if routed is not None:
                 continue
+
+            if type_id in (
+                DIFFICULTY_CHANGE, STORY_AUTO_PROGRESS_CHANGE, CONTROL_KEY_SET, ACCOUNT_OPTION_SET,
+                USER_SLOT_CREATE, USER_SLOT_DELETE, FELLOW_CHANGE, FELLOW_CLEAR,
+            ) and ctx["uid"] is not None and os.environ.get("VD_CAPTURE_RPC") == "1":
+                emit_rpc_capture(emit, type_id, ctx["sid"], plain)
 
             if type_id == INFO_AUTHENTICATE:
                 initial_auth_metadata(plain, max_bytes=CAP)
@@ -267,8 +281,9 @@ def serve_connection(
                 resp = encode_client_state_result(plain, result=0, max_bytes=CAP)
                 conn.sendall(wrap_general(CLIENT_STATE_RESULT, resp))
             elif type_id == NAME_RESERVE:
-                info = inspect_name_reservation(plain, max_bytes=CAP)
-                res_code = 0 if info["ascii_alnum_trial_supported"] else 1
+                inspect_name_reservation(plain, max_bytes=CAP)
+                name = plain[10:].decode("utf-8", errors="strict")
+                res_code = 0 if 2 <= len(name) <= 10 and name.isalnum() else 1
                 resp = encode_name_reservation_result(plain, result=res_code, max_bytes=CAP)
                 conn.sendall(wrap_general(NAME_RESERVE_RESULT, resp))
             elif type_id == NAME_CANCEL:
@@ -306,6 +321,12 @@ def serve_connection(
                     raise ValueError("Gameplay intake requires auth")
                 guarded_gameplay_metadata(type_id, plain)
                 if type_id == GOAL_EVENT_UPDATE:
+                    if conn not in router.connections:
+                        emit("pre_entry_goal_event_ignored", body_bytes=len(plain))
+                        if os.environ.get("VD_CAPTURE_RPC") == "1":
+                            emit_rpc_capture(emit, type_id, ctx["sid"], plain)
+                        conn.sendall(wrap_general(GOAL_EVENT_ACK, encode_u32_result(GOAL_EVENT_ACK, 0)))
+                        continue
                     state = router._require_state(conn, ctx)
                     try:
                         facts = decode_known_goal_events(plain, selector=1)
@@ -350,24 +371,18 @@ def serve_connection(
                     out_id, resp = RED_DOT_OFF_RESULT, encode_u32_u32_result(RED_DOT_OFF_RESULT, 0, ctype)
                 elif type_id == STORY_AUTO_PROGRESS_CHANGE:
                     is_on = decode_bool_request(plain, STORY_AUTO_PROGRESS_CHANGE)
-                    ok = ctx["sid"] is not None and store.update_slot_settings(
-                        ctx["sid"], uid=ctx["uid"], story_auto_progress=is_on
-                    )
+                    ok = update_settings(story_auto_progress=is_on)
                     out_id, resp = (
                         STORY_AUTO_PROGRESS_CHANGE_RESULT,
                         encode_u32_bool_result(STORY_AUTO_PROGRESS_CHANGE_RESULT, 0 if ok else 1, is_on),
                     )
                 elif type_id == DIFFICULTY_CHANGE:
                     diff = decode_u32_request(plain, DIFFICULTY_CHANGE)
-                    ok = ctx["sid"] is not None and store.update_slot_settings(
-                        ctx["sid"], uid=ctx["uid"], difficulty=diff
-                    )
+                    ok = update_settings(difficulty=diff)
                     out_id, resp = DIFFICULTY_CHANGE_RESULT, encode_u32_u32_result(DIFFICULTY_CHANGE_RESULT, 0 if ok else 1, diff)
                 elif type_id == CONTROL_KEY_SET:
                     key_json = decode_string_request(plain, CONTROL_KEY_SET)
-                    ok = ctx["sid"] is not None and store.update_slot_settings(
-                        ctx["sid"], uid=ctx["uid"], control_key_json=key_json
-                    )
+                    ok = update_settings(control_key_json=key_json)
                     out_id, resp = CONTROL_KEY_SET_RESULT, encode_u32_result(CONTROL_KEY_SET_RESULT, 0 if ok else 1)
                 elif type_id == QUICK_SLOT_UPDATE:
                     if ctx["sid"] is None:
@@ -389,9 +404,7 @@ def serve_connection(
                     resp = encode_quick_slot_update_result(result=result, slots=merged)
                 elif type_id == ACCOUNT_OPTION_SET:
                     tail, opts = decode_account_option_set(plain, ACCOUNT_OPTION_SET)
-                    ok = ctx["sid"] is not None and store.update_slot_settings(
-                        ctx["sid"], uid=ctx["uid"], account_options=opts
-                    )
+                    ok = update_settings(account_options=opts)
                     out_id = ACCOUNT_OPTION_SET_RESULT
                     resp = b"\0" + struct.pack("<II", out_id, 0 if ok else 1) + tail
                 elif type_id == ACCOUNT_LEVEL_QUERY:

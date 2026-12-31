@@ -166,6 +166,7 @@ namespace VD.Launcher
                 RedirectStandardError = true, RedirectStandardOutput = true,
                 StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
             };
+            start.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
             if (capture) start.EnvironmentVariables["VD_CAPTURE_RPC"] = "1";
             else start.EnvironmentVariables.Remove("VD_CAPTURE_RPC");
             var server = new Process { StartInfo = start };

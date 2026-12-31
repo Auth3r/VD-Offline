@@ -12,8 +12,10 @@ from typing import Any
 from vd_server import DATA
 from vd_server.errors import BusinessRejected
 from vd_server.rules import (
-    BATTLE_PASS, FINAL_PHASE, LOOT_OBJECTS, MISSION_BOSSES, PASS_MISSIONS, PASS_OBJECTIVES,
-    PASS_TIERS, PHASE_CLEAR_CONTENT_UNLOCKS, RETRY_BOSSES, RETRY_IDS, RUINS_LOOT_ROTATION, WEAPON_RECIPES,
+    BATTLE_PASS, FINAL_PHASE, ICEVALLEY_CHEST_LOOT_ROTATION, LOOT_OBJECTS, MISSION_BOSSES,
+    MISSION_CLEAR_BLUEPRINT, PASS_MISSIONS, PASS_OBJECTIVES, PASS_TIERS,
+    PHASE_CLEAR_BLUEPRINTS, PHASE_CLEAR_CONTENT_UNLOCKS,
+    RETRY_BOSSES, RETRY_BOSS_LOOT_ROTATION, RETRY_IDS, RUINS_LOOT_ROTATION, WEAPON_RECIPES,
 )
 from vd_server.wire import (
     BATTLE_ITEM,
@@ -310,6 +312,13 @@ MONSTER_LOOT_ROTATION: tuple[tuple[tuple[int, int], ...], ...] = (
     ((30101001, 45), (ITEM_ACCOUNT_EXP, 166), (40202002, 1)),
     ((30101001, 52), (ITEM_ACCOUNT_EXP, 166), (40202008, 1), (ITEM_ABILITY_POINT, 1)),
 )
+ICEVALLEY_LOOT_ROTATION: tuple[tuple[tuple[int, int], ...], ...] = (
+    # Official DT_RewardData Lv10-12 normal (40010000/41010000/41012000) & elite (50010000/51010000/51012000).
+    ((30101001, 14), (ITEM_ACCOUNT_EXP, 122), (40202008, 1)),
+    ((30101001, 15), (ITEM_ACCOUNT_EXP, 134), (20101003, 1)),
+    ((30101001, 60), (ITEM_ACCOUNT_EXP, 250), (40202002, 1)),
+    ((30101001, 68), (ITEM_ACCOUNT_EXP, 275), (40202008, 1), (ITEM_ABILITY_POINT, 1)),
+)
 ITEM_CATALOG = json.loads((DATA / "item_catalog.json").read_text(encoding="utf-8"))
 ABILITY_CATALOG = json.loads((DATA / "ability_catalog.json").read_text(encoding="utf-8"))
 SLOT_PERKS = {int(k): tuple(v) for k, v in json.loads((DATA / "ability_slot_perks.json").read_text(encoding="utf-8")).items()}
@@ -430,10 +439,10 @@ class GameStateStore:
         self.jdb = sqlite3.connect(str(self.journal_path), timeout=10, isolation_level=None)
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA journal_mode=WAL")
-        self.db.execute("PRAGMA synchronous=FULL")
+        self.db.execute("PRAGMA synchronous=NORMAL")
         self.db.execute("PRAGMA busy_timeout=5000")
         self.jdb.execute("PRAGMA journal_mode=WAL")
-        self.jdb.execute("PRAGMA synchronous=FULL")
+        self.jdb.execute("PRAGMA synchronous=NORMAL")
         self.jdb.execute("PRAGMA busy_timeout=5000")
 
         self.sql_counts: Counter[str] = Counter()
@@ -837,16 +846,17 @@ class GameStateStore:
             "mission_boss_jid": row[5],
         }
 
-    def get_latest_town_position(self, sid: int) -> bytes:
+    def get_latest_town_position(self, sid: int) -> bytes | None:
         row = self.db.execute(
             "SELECT position FROM fw2_positions WHERE sid=? AND level_id=2001 ORDER BY epoch DESC LIMIT 1",
             (sid,),
         ).fetchone()
         if row is not None:
             return row[0]
-        return self.db.execute(
-            "SELECT town_baseline_pos FROM vd_world_state WHERE sid=?", (sid,)
-        ).fetchone()[0]
+        row = self.db.execute(
+            "SELECT town_baseline_pos, town_baseline_rev FROM vd_world_state WHERE sid=?", (sid,)
+        ).fetchone()
+        return row[0] if row is not None and int(row[1]) > 0 else None
 
     def current_phase_status(self, sid: int) -> tuple[int, bool]:
         row = self.db.execute(
@@ -864,6 +874,8 @@ class GameStateStore:
         ).fetchone()
         if row is None:
             raise ValueError("Story state missing for sid")
+        if row[2] not in (0, 1):
+            raise ValueError("Invalid story completion flag")
         return {
             "story_line": int(row[0]),
             "current_phase": int(row[1]),
@@ -928,7 +940,9 @@ class GameStateStore:
                 "INSERT INTO vd_consumed_causes(sid, journal_event_id, kind) VALUES (?, ?, ?)",
                 (sid, jid, f"mission_boss_{level_id}_{monster_id}"),
             )
-            return True, self._pass_progress_in_tx(sid, [(1, str(monster_id), 1)])
+            items = self._pass_progress_in_tx(sid, [(1, str(monster_id), 1)])
+            items.extend(self._grant_blueprints_in_tx(sid, [MISSION_CLEAR_BLUEPRINT]))
+            return True, items
 
     def commit_town_return(self, sid: int, session: str, marker: str) -> dict[str, Any]:
         return self.commit_level_transition(sid, session, 2001, marker)
@@ -1066,6 +1080,8 @@ class GameStateStore:
             loot = self._collect_loot_in_tx(sid, *pickup, jid, actions) if pickup else None
             # A newly collected item settles all actions once, including any point-item update.
             items = self._pass_progress_in_tx(sid, actions) if loot is None else []
+            if all_done and phase_id in PHASE_CLEAR_BLUEPRINTS:
+                items.extend(self._grant_blueprints_in_tx(sid, [PHASE_CLEAR_BLUEPRINTS[phase_id]]))
             milestone = None
             if all_done and phase_id in PHASE_CLEAR_CONTENT_UNLOCKS:
                 added = self._unlock_contents_in_tx(sid, list(PHASE_CLEAR_CONTENT_UNLOCKS[phase_id]))
@@ -1515,6 +1531,15 @@ class GameStateStore:
         ).fetchone()
         return None if row is None else row[0]
 
+    def get_collected_loot(self, sid: int, level_id: int) -> set[str]:
+        return {label for label, in self.db.execute(
+            "SELECT actor_label FROM vd_collected_loot WHERE sid=? AND level_id=?", (sid, level_id)
+        )}
+
+    def collect_loot(self, sid: int, level_id: int, epoch: int, label: str):
+        with self._write_tx():
+            return self._collect_loot_in_tx(sid, level_id, epoch, label, 0, [])
+
     def _collect_loot_in_tx(self, sid: int, level_id: int, epoch: int, label: str, jid: int, actions):
         point = LOOT_OBJECTS.get(label)
         if point is None or point[0] != level_id:
@@ -1528,13 +1553,12 @@ class GameStateStore:
         if not first.rowcount:
             return None
         grants = ()
-        if level_id == 1001:
+        if level_id in (1001, 1002):
+            rotation = ICEVALLEY_CHEST_LOOT_ROTATION if level_id == 1002 else RUINS_LOOT_ROTATION
             count, = self.db.execute(
                 "SELECT count(*) FROM vd_collected_loot WHERE sid=? AND level_id=?", (sid, level_id)
             ).fetchone()
-            grants = RUINS_LOOT_ROTATION[(count - 1) % len(RUINS_LOOT_ROTATION)]
-        # A recorded Ice Valley pickup counts toward exploration. It does not
-        # imply that any unverified snow-specific item reward was settled.
+            grants = rotation[(count - 1) % len(rotation)]
         actions.append((20, str(level_id), 1))
         return self._grant_drops_in_tx(sid, grants, actions)
 
@@ -1543,9 +1567,9 @@ class GameStateStore:
         # Legacy profiles have no durable counter. Do not infer it from unrelated kills.
         with self._write_tx():
             row = self.db.execute(
-                "UPDATE vd_world_state SET ruins_drop_count=ruins_drop_count+1, updated_utc=? "
-                "WHERE sid=? AND level_id=1001 AND epoch=? AND active_retry_label IS NULL "
-                "RETURNING ruins_drop_count", (_now(), sid, epoch),
+                "UPDATE vd_world_state SET ruins_drop_count=ruins_drop_count+(active_retry_label IS NULL), updated_utc=? "
+                "WHERE sid=? AND level_id IN (1001, 1002) AND epoch=? "
+                "RETURNING ruins_drop_count, level_id, active_retry_label", (_now(), sid, epoch),
             ).fetchone()
             if row is None:
                 raise ValueError("Ruins drop no longer belongs to the active world")
@@ -1553,7 +1577,17 @@ class GameStateStore:
                 "INSERT INTO vd_consumed_causes(sid,journal_event_id,kind) VALUES (?,?,?)",
                 (sid, jid, "ruins_drop"),
             )
-            grants = MONSTER_LOOT_ROTATION[(row[0] - 1) % len(MONSTER_LOOT_ROTATION)]
+            count, level_id, retry = row
+            if retry is not None:
+                # Use this rift's persisted attempt number without shifting normal drops.
+                count, = self.db.execute(
+                    "SELECT retry_count FROM vd_boss_retry_points WHERE sid=? AND level_id=? AND actor_label=?",
+                    (sid, level_id, retry),
+                ).fetchone()
+                rotation = RETRY_BOSS_LOOT_ROTATION[level_id]
+            else:
+                rotation = ICEVALLEY_LOOT_ROTATION if level_id == 1002 else MONSTER_LOOT_ROTATION
+            grants = rotation[(count - 1) % len(rotation)]
             previous = self.get_account_exp(sid)
             # Account XP has a single level cap. Never spill into a second
             # inventory stack or adjust an existing over-cap save downwards.
@@ -2325,7 +2359,7 @@ class GameStateStore:
             if uid is not None:
                 row = self.db.execute(
                     "SELECT slot FROM local_characters WHERE sid=? AND local_uid=?",
-                    (sid, uid),
+                    (sid, str(uid)),
                 ).fetchone()
             else:
                 row = self.db.execute(
@@ -2607,11 +2641,40 @@ class GameStateStore:
 
     # ---- Weapon Crafting CRUD ----
 
-    def query_weapon_crafting(self, sid: int) -> dict[int, tuple[bool, list[int], int]]:
-        unlocked = {did for did, in self.db.execute(
-            "SELECT data_id FROM vd_inventory_items WHERE sid=? AND storage_type=? AND amount>0 "
-            "AND data_id BETWEEN 40201001 AND 40201005", (sid, STORAGE_INVENTORY),
+    def _owned_blueprints(self, sid: int) -> set[int]:
+        return {did for did, in self.db.execute(
+            "SELECT data_id FROM vd_inventory_items WHERE sid=? AND storage_type IN (?, ?) AND amount>0 "
+            "AND data_id BETWEEN 40201001 AND 40201005", (sid, STORAGE_INVENTORY, STORAGE_WAREHOUSE),
         )}
+
+    def _grant_blueprints_in_tx(self, sid: int, earned: list[int], *, restore_mission=False):
+        self._seed_inventory_if_needed(sid)
+        owned = self._owned_blueprints(sid)
+        if restore_mission and MISSION_CLEAR_BLUEPRINT not in owned and self.db.execute(
+            "SELECT 1 FROM vd_consumed_causes WHERE sid=? AND kind IN (?, ?) LIMIT 1",
+            (sid, *(f"mission_boss_{level}_{boss}" for level, boss in MISSION_BOSSES.items())),
+        ).fetchone():
+            earned.append(MISSION_CLEAR_BLUEPRINT)
+        missing = [(did, 1) for did in earned if did not in owned]
+        if not missing:
+            return []
+        # One slot per blueprint. Leave any overflow for a later Entry.
+        used, = self.db.execute("SELECT count(*) FROM vd_inventory_items WHERE sid=?", (sid,)).fetchone()
+        if used >= MAX_INVENTORY_ITEMS:
+            return []
+        changed, _ = self._grant_items_in_tx(sid, missing[:MAX_INVENTORY_ITEMS - used], self.item_catalog)
+        return changed
+
+    def ensure_earned_blueprints(self, sid: int, done_goal_ids: set[int], rules):
+        earned = [
+            did for phase, did in PHASE_CLEAR_BLUEPRINTS.items()
+            if all(g["goal_id"] in done_goal_ids for g in rules.rules_by_phase[phase]["goals"])
+        ]
+        with self._write_tx():
+            return self._grant_blueprints_in_tx(sid, earned, restore_mission=True)
+
+    def query_weapon_crafting(self, sid: int) -> dict[int, tuple[bool, list[int], int]]:
+        unlocked = self._owned_blueprints(sid)
         info = {did: (True, [], 0) for did, recipe in WEAPON_RECIPES.items()
                 if recipe["unlock_item"] in unlocked}
         rows = self.db.execute(
@@ -2693,7 +2756,7 @@ class GameStateStore:
 
     def _apply_weapon_recipe(self, sid, did, char_type, catalog, target_level):
         reject = {"result": 1, "info": None, "target_level": target_level, "total_level": 0,
-                  "changed_items": [], "deleted": []}
+                  "changed_items": [], "deleted": [], "color_add": {}}
         recipe = WEAPON_RECIPES.get(did)
         if not recipe or recipe["character_type"] != char_type:
             return reject
@@ -2721,13 +2784,9 @@ class GameStateStore:
                 elif not ids or target_level != level + 1:
                     return reject
                 changed, deleted = self._pay_materials_in_tx(sid, costs)
+                color_add = {}
                 if output:
-                    for item, _ in output:
-                        if not self.db.execute(
-                            "SELECT 1 FROM vd_outfit_color_slots WHERE sid=? AND data_id=? AND color_slot_id=0",
-                            (sid, item),
-                        ).fetchone():
-                            raise BusinessRejected("Missing default weapon colours")
+                    color_add = self._add_default_colors_in_tx(sid, output)
                     created, _ = self._grant_items_in_tx(sid, output, catalog)
                     ids = [it["item_db_id"] for it in created]
                     changed.extend(created)
@@ -2744,7 +2803,7 @@ class GameStateStore:
                 info[did] = (False, ids, level)
                 total = self.get_weapon_crafting_levels(sid, info=info)[char_type]
                 return {"result": 0, "info": info[did], "target_level": level, "total_level": total,
-                        "changed_items": changed, "deleted": deleted}
+                        "changed_items": changed, "deleted": deleted, "color_add": color_add}
         except BusinessRejected:
             return reject
 
@@ -2946,6 +3005,21 @@ class GameStateStore:
             )
             return {did: [(next_csid, colors)]}, self._pass_progress_in_tx(sid, [(26, "", 1)])
 
+    def _add_default_colors_in_tx(self, sid, grants):
+        color_add = {}
+        for did, _ in grants:
+            if did not in OUTFIT_FIT:
+                continue
+            colors = OUTFIT_COLORS[str(did)]
+            added = self.db.execute(
+                "INSERT INTO vd_outfit_color_slots(sid,data_id,color_slot_id,hex_colors_json) "
+                "VALUES(?,?,0,?) ON CONFLICT(sid,data_id,color_slot_id) DO NOTHING",
+                (sid, did, json.dumps(colors, separators=(",", ":"))),
+            )
+            if added.rowcount:
+                color_add[did] = [(0, {int(k): v for k, v in colors.items()})]
+        return color_add
+
     def buy_outfit_shop_item(self, sid: int, goods_id: int) -> dict[str, Any]:
         goods = OUTFIT_GOODS.get(goods_id)
         if goods is None or any(did in BLOCKED_OUTFITS for did, _ in goods["items"]):
@@ -2966,18 +3040,7 @@ class GameStateStore:
             changed, deleted = self._pay_materials_in_tx(sid, [(goods["cost_item"], goods["cost"])])
             created, _ = self._grant_items_in_tx(sid, grants, self.item_catalog)
             changed.extend(created)
-            color_add = {}
-            for did, _ in grants:
-                if did not in OUTFIT_FIT:
-                    continue
-                colors = OUTFIT_COLORS[str(did)]
-                added = self.db.execute(
-                    "INSERT INTO vd_outfit_color_slots(sid,data_id,color_slot_id,hex_colors_json) "
-                    "VALUES(?,?,0,?) ON CONFLICT(sid,data_id,color_slot_id) DO NOTHING",
-                    (sid, did, json.dumps(colors, separators=(",", ":"))),
-                )
-                if added.rowcount:
-                    color_add[did] = [(0, {int(k): v for k, v in colors.items()})]
+            color_add = self._add_default_colors_in_tx(sid, grants)
             self.db.execute(
                 "INSERT INTO vd_outfit_shop(sid, data_id, buy_count) VALUES (?, ?, 1) "
                 "ON CONFLICT(sid, data_id) DO UPDATE SET buy_count=buy_count + 1",
@@ -3278,7 +3341,7 @@ class GameStateStore:
             self.db.execute(
                 "INSERT INTO vd_world_state(sid, uid, level_id, epoch, pending_town_marker, "
                 "town_baseline_pos, town_baseline_rev, updated_utc) VALUES (?, ?, 2001, 0, ?, ?, 0, ?)",
-                (sid, str(uid), "Colhen_PlayerStartArea", bytes(12), now),
+                (sid, str(uid), None, bytes(12), now),
             )
             self.db.execute(
                 "INSERT INTO vd_story_state(sid, story_line, current_phase, current_done, "

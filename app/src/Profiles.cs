@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32.SafeHandles;
@@ -23,7 +22,6 @@ namespace VD.Launcher
         public ProfileFileInfo characters { get; set; }
         public ProfileFileInfo events { get; set; }
         public bool usable { get; set; }
-        public bool empty { get; set; }
         public string detail { get; set; }
     }
 
@@ -80,9 +78,32 @@ namespace VD.Launcher
             return current;
         }
 
-        internal static void Create(string root, string name)
+        private const string CreateScript = @"
+from contextlib import closing
+from pathlib import Path
+import json, sqlite3, sys
+
+dst = Path(sys.argv[1])
+characters, events, accounts, config = sys.argv[2:]
+for name in (characters, events, accounts):
+    with closing(sqlite3.connect(dst / name)) as db:
+        if name == accounts:
+            db.execute('CREATE TABLE local_users (uid INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL UNIQUE)')
+            db.execute('INSERT INTO local_users(account) VALUES (?)', ('local-player',))
+            db.commit()
+        else:
+            db.execute('VACUUM')
+        if db.execute('PRAGMA quick_check').fetchone() != ('ok',):
+            raise ValueError('SQLite consistency check failed')
+profile = {'local_profile': 'local-player', 'slot_version': '', 'slot_region': ''}
+(dst / config).write_bytes((json.dumps(profile) + '\n').encode('utf-8'))
+";
+
+        internal static void Create(string root, string name, string python)
         {
             CheckName(name);
+            if (String.IsNullOrWhiteSpace(python))
+                throw new InvalidOperationException("新建存档需要可用的 Python 运行时。");
             string path = Path.Combine(DirectoryPath(root, true), name);
             // CreateDirectoryW fails atomically if any entry already has this name.
             if (!CreateDirectoryW(path, IntPtr.Zero))
@@ -90,6 +111,30 @@ namespace VD.Launcher
                 int error = Marshal.GetLastWin32Error();
                 if (error == 183 || error == 80) throw new IOException("已存在同名存档或文件。");
                 throw new Win32Exception(error);
+            }
+
+            try
+            {
+                var start = new ProcessStartInfo {
+                    FileName = python, UseShellExecute = false, CreateNoWindow = true,
+                    Arguments = "-B -I -S -c \"" + CreateScript + "\" \"" + path + "\" " + String.Join(" ", Required),
+                    RedirectStandardError = true
+                };
+                using (var process = Process.Start(start))
+                {
+                    string error = process.StandardError.ReadToEnd();
+                    process.WaitForExit();
+                    if (process.ExitCode != 0) throw new IOException(error);
+                }
+                var profile = Inspect(root, name);
+                if (!profile.usable) throw new IOException(profile.detail);
+            }
+            catch (Exception ex)
+            {
+                try { Directory.Delete(path, true); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                throw new IOException("新建存档失败，请检查 Python 环境、目录权限和磁盘空间。", ex);
             }
         }
 
@@ -140,8 +185,7 @@ namespace VD.Launcher
                 if (file == Events) profile.events = stat;
             }
             profile.usable = missing.Count == 0;
-            profile.empty = missing.Count == Required.Length && !Directory.EnumerateFileSystemEntries(path).Any();
-            profile.detail = profile.empty ? "空白存档，首次启动时初始化" : profile.usable ? "存档文件齐全" : "暂不可启动，缺失或为空的文件有 " + String.Join("、", missing);
+            profile.detail = profile.usable ? "存档文件齐全" : "暂不可启动，缺失或为空的文件有 " + String.Join("、", missing);
             return profile;
         }
 

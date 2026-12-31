@@ -344,12 +344,15 @@ namespace VD.Launcher
                                action == "patch" ? "UserGame.ini 已指向本地服务。" : "已从 .vd_backup 还原游戏配置。");
                         break;
                     case "new":
-                        Profiles.Create(Paths.Saves, value);
+                    {
+                        string python = Paths.Python();
+                        await Task.Run(() => Profiles.Create(Paths.Saves, value, python));
                         options.profile = value;
                         options.Save(Paths.Config);
                         await RefreshChecks();
-                        Notify("已选中新存档，首次启动时会自动初始化。");
+                        Notify("已创建并选中全新空白存档，点击开始即可创建新角色。");
                         break;
+                    }
                     case "select":
                         Profiles.Resolve(Paths.Saves, value);
                         options.profile = value;
@@ -361,12 +364,14 @@ namespace VD.Launcher
                         Process.Start(new ProcessStartInfo(Profiles.Resolve(Paths.Saves, value)) { UseShellExecute = true });
                         break;
                     case "backup":
+                    {
                         Updater.Idle();
                         string python = Paths.Python();
                         if (python == "") throw new InvalidOperationException("备份需要可用的 Python 运行时。");
                         string target = await Task.Run(() => Profiles.Backup(Paths.Saves, options.profile, Path.Combine(Paths.App, "backups"), python));
                         Notify("已备份至 " + target);
                         break;
+                    }
                     case "display":
                         if (Paths.GameRunning()) throw new InvalidOperationException("请先退出游戏。");
                         GameIni.SaveDisplay(Paths.Display, json.ConvertToType<DisplaySettings>(msg["value"]));

@@ -98,7 +98,6 @@ def main() -> int:
     parser.add_argument("--track-sql", action="store_true")
     args = parser.parse_args()
 
-    rules = StoryRules.load()
     profile = args.profile.resolve(strict=False)
     profile.mkdir(parents=True, exist_ok=True)
     account_db = (args.account_db or (profile / "accounts.private.sqlite3")).resolve(strict=False)
@@ -107,7 +106,6 @@ def main() -> int:
     journal = profile / "gameplay-events.sqlite3"
     required = (selection, account_db, characters, journal)
     if not all(path.is_file() and path.stat().st_size for path in required):
-        # The original Python entry point opens its logs before starting the host.
         allowed = {"launcher.log", "vd-server.stderr.log"} if (
             args.ready_file.resolve() == profile / "ready.json"
             and args.stop_file.resolve() == profile / "stop.flag"
@@ -116,11 +114,9 @@ def main() -> int:
             entry.name not in allowed or not entry.is_file() for entry in profile.iterdir()
         ):
             raise ValueError("Incomplete save. Use a blank folder or restore a complete save.")
-        # Exclusive creation keeps a partial or concurrently created profile intact.
-        account = "vd-local-player"
+        account = "local-player"
         with selection.open("x", encoding="utf-8") as stream:
             json.dump({"local_profile": account, "slot_version": "", "slot_region": ""}, stream, indent=2)
-        account_db.touch(exist_ok=False)
         with closing(sqlite3.connect(str(account_db))) as db:
             db.execute(
                 "CREATE TABLE local_users ("
@@ -128,15 +124,17 @@ def main() -> int:
             )
             db.execute("INSERT INTO local_users(account) VALUES (?)", (account,))
             db.commit()
-        # GameStateStore creates both schemas. The player creates the character in game.
-        characters.touch(exist_ok=False)
-        journal.touch(exist_ok=False)
+        for db_path in (characters, journal):
+            with closing(sqlite3.connect(str(db_path))) as db:
+                db.execute("VACUUM")
     config, expected_uid = _load_profile_config(profile, account_db, selection)
 
     events = EventLogger(args.events_file.resolve() if args.events_file else None)
     stop_event = threading.Event()
     toz_ready = threading.Event()
     shared: dict = {}
+
+    rules = StoryRules.load()
 
     def toz_worker() -> None:
         store = None

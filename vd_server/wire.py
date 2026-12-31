@@ -113,6 +113,7 @@ from toz_welcome_codec import encode_welcome_engine_data  # noqa: E402
 from toz_world_codec import (  # noqa: E402
     LEVEL_ENTER,
     LEVEL_ENTER_RESULT,
+    encode_initial_town_result,
     encode_saved_town_result,
     parse_level_enter,
 )

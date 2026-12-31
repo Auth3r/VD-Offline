@@ -75,7 +75,8 @@ namespace VD.Launcher
 
         internal static bool IsPortable(string exe)
         {
-            return exe.StartsWith(Paths.App + "\\", StringComparison.OrdinalIgnoreCase) || exe.StartsWith(Paths.Root + "\\runtime\\", StringComparison.OrdinalIgnoreCase);
+            return exe.StartsWith(Paths.App + "\\", StringComparison.OrdinalIgnoreCase)
+                || exe.StartsWith(Paths.Root + "\\runtime\\", StringComparison.OrdinalIgnoreCase);
         }
 
         internal static string PythonFlags(string exe)
@@ -257,8 +258,8 @@ namespace VD.Launcher
             if (valid && running && !local) info = "请先退出游戏";
             Checks.Add(new Check("ini", "本地配置", local, info));
             ProfileInfo current = profiles.Find(p => p.name.Equals(options.profile, StringComparison.OrdinalIgnoreCase));
-            Checks.Add(new Check("save", "当前存档", current != null && (current.usable || current.empty),
-                current == null ? "请在存档页新建或选择存档" : current.usable ? current.name : current.detail));
+            Checks.Add(new Check("save", "当前存档", current != null && current.usable,
+                current == null ? "请选择存档" : current.usable ? current.name : current.detail));
             Python = Paths.Python();
             bool works = Paths.PythonWorks(Python);
             bool host = File.Exists(Path.Combine(Paths.Root, @"vd_server\host.py"));

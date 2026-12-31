@@ -17,7 +17,7 @@ namespace VD.Launcher
 {
     internal static class Program
     {
-        internal const string Build = "1.1.2";
+        internal const string Build = "1.1.3";
         internal const string ProjectUrl = "https://github.com/Auth3r/VD-Offline";
         internal const string Version = "Demo Preview · v" + Build;
         internal const string Origin = "https://vd-launcher.invalid";
@@ -137,14 +137,12 @@ namespace VD.Launcher
                         && File.ReadAllText(display).Contains("Value=keep"), "display");
                     Console.WriteLine("PASS isolated INI patch / restore / display");
                     string root = Path.Combine(temp, "saves");
-                    Profiles.Create(root, "fixture");
-                    var blank = Profiles.List(root).Single();
-                    Require(blank.empty && !blank.usable, "blank save can initialize but cannot be backed up");
-                    File.WriteAllText(Path.Combine(root, "fixture", "characters.sqlite3"), "partial");
-                    var partial = Profiles.List(root).Single();
-                    Require(!partial.empty && !partial.usable, "incomplete saves must stay blocked");
+                    string python = Paths.Python();
+                    Require(python.Length > 0, "python runtime required for self-test");
+                    Profiles.Create(root, "fixture", python);
+                    Require(Profiles.List(root).Single().usable, "new save must be launchable");
                     bool rejected = false;
-                    try { Profiles.Create(root, ".."); } catch (ArgumentException) { rejected = true; }
+                    try { Profiles.Create(root, "..", python); } catch (ArgumentException) { rejected = true; }
                     Require(rejected, "save path validation");
                     var profiles = Profiles.List(Paths.Saves);
                     Console.WriteLine("PASS save scan ({0} directories) / isolated creation", profiles.Count);

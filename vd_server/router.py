@@ -1,12 +1,15 @@
 """Clean, bloat-free world and story router."""
 from dataclasses import dataclass
+import json
 import os
 import socket
 from typing import Any, Callable
 
 from vd_server.errors import AmbiguousGameplayEvent, BusinessRejected
 from vd_server.rules import (
-    BATTLE_PASS, FIELD_BOSSES, FINAL_PHASE, LOOT_OBJECTS, MISSION_BOSSES, MISSION_LEVELS, NORMAL_NPCS, PHASE_CLEAR_CONTENT_UNLOCKS,
+    BATTLE_PASS, BOSS_RETRY_ACTORS, BOSS_RETRY_BY_NET_ID, CAMPSITE_ACTORS, CAMPSITE_BY_NET_ID,
+    FIELD_BOSSES, FINAL_PHASE, LOOT_ACTORS, LOOT_BY_NET_ID, LOOT_OBJECTS, MISSION_BOSSES,
+    MISSION_LEVELS, NORMAL_NPCS, PHASE_CLEAR_CONTENT_UNLOCKS,
     RETRY_BOSSES, RETRY_IDS, RIFT_DATA_ID, RIFT_LABEL, STORY_LEVELS, TOWN_ARRIVAL_UNLOCKS,
     StoryRules, match_cause,
 )
@@ -167,6 +170,7 @@ from vd_server.wire import (
     encode_gesture_preset_update_result,
     encode_gesture_presets_array,
     encode_goal_notice_body,
+    encode_initial_town_result,
     encode_inscription_enhance_result,
     encode_inscription_query_result,
     encode_item_delete_result,
@@ -324,6 +328,20 @@ class ConnState:
         self.clear_retry()
 
 
+def emit_rpc_capture(emit: Callable[..., None], type_id: int, sid: int | None, body: bytes) -> None:
+    try:
+        emit(
+            "rpc_captured",
+            type_id=hex(type_id),
+            sid=sid,
+            body_len=len(body),
+            body_hex=body[:2048].hex(),
+            truncated=len(body) > 2048,
+        )
+    except Exception:
+        pass
+
+
 class CleanWorldRouter:
     """Handles world RPCs and main story progression."""
 
@@ -379,19 +397,14 @@ class CleanWorldRouter:
             raise ValueError("Authenticated owner required")
 
         if type_id != POSITION_UPDATE and os.environ.get("VD_CAPTURE_RPC") == "1":
-            try:
-                self.emit(
-                    "rpc_captured",
-                    type_id=hex(type_id),
-                    sid=ctx.get("sid"),
-                    body_len=len(body),
-                    body_hex=body[:2048].hex(),
-                    truncated=len(body) > 2048,
-                )
-            except Exception:
-                pass
+            emit_rpc_capture(self.emit, type_id, ctx.get("sid"), body)
         if type_id == ENTER:
             return self._handle_enter(conn, body, ctx)
+        if type_id == POSITION_UPDATE and conn not in self.connections:
+            parse_position_update(body)
+            self._send(conn, POSITION_RESULT, encode_u32_result(POSITION_RESULT, 1))
+            self.emit("pre_entry_position_ignored", body_bytes=len(body))
+            return {"response_sent": True}
         state = self._require_state(conn, ctx)
         if type_id == LEVEL_ENTER:
             return self._handle_level_enter(conn, state, body, ctx)
@@ -454,6 +467,7 @@ class CleanWorldRouter:
         if missing or 6 in snap["contents"]:
             added, _ = self.store.unlock_contents(sid, missing, restore_flask=6 in snap["contents"])
             snap["contents"].extend(added)
+        self.store.ensure_earned_blueprints(sid, done_ids, self.rules)
         # Legacy profiles already advertised four characters at 6 or 8, even
         # when they only contained one shape. Complete that existing migration.
         if 6 in snap["contents"] or 8 in snap["contents"]:
@@ -504,12 +518,8 @@ class CleanWorldRouter:
                 encode_fellow_info(fellow_comp) if fellow_comp is not None else None
             ),
             perk_pack_bytes=encode_perk_pack(perks_by_char) if perks_by_char else None,
-            utility_stat_pack_bytes=(
-                encode_utility_stat_pack() if (multi_char_active or perks_by_char) else None
-            ),
-            stat_pack_bytes=(
-                encode_stat_pack(self.store.get_stat_pack_by_char(sid)) if multi_char_active else None
-            ),
+            utility_stat_pack_bytes=encode_utility_stat_pack(),
+            stat_pack_bytes=encode_stat_pack(self.store.get_stat_pack_by_char(sid)),
             body_shape_pack_bytes=body_shape_bytes,
             outfit_color_slot_pack_bytes=outfit_color_bytes,
             outfit_shop_info_pack_bytes=(
@@ -541,6 +551,34 @@ class CleanWorldRouter:
         self.emit("skill_sync_sent", sid=sid, skill_ids=skill_ids)
         return {"response_sent": True}
 
+    def _battle_level_json(self, sid: int, level_id: int) -> bytes:
+        if level_id not in CAMP_LOCATIONS:
+            return b"{}"
+        actors: dict[str, dict[str, Any]] = {}
+        for label in self.store.get_campsites(sid):
+            info = CAMPSITE_ACTORS.get(label)
+            if info and info[0] == level_id:
+                actors[info[2]] = {
+                    "NetworkID": info[1],
+                    "DefaultInteractionState": "Interaction.State.Campsite.Opened",
+                }
+        for _, label, _, used, _ in self.store.get_boss_retry_points(sid):
+            info = BOSS_RETRY_ACTORS.get(label)
+            if info and info[0] == level_id:
+                actors[info[2]] = {
+                    "NetworkID": info[1],
+                    "DefaultInteractionState": "Interaction.State.BossRetry.Activated",
+                    "RetryCount": int(used),
+                    "NextRetryTime": "0001-01-01 00:00:00",
+                }
+        collected = self.store.get_collected_loot(sid, level_id)
+        for label, (level, net_id, name) in LOOT_ACTORS.items():
+            if level == level_id:
+                actors[name] = {"NetworkID": net_id}
+                if label in collected:
+                    actors[name]["DefaultInteractionState"] = "Interaction.State.Common.Deactivated"
+        return json.dumps(actors, separators=(",", ":")).encode("utf-8")
+
     def _handle_level_enter(
         self, conn: socket.socket, state: ConnState, body: bytes, ctx: dict[str, Any]
     ) -> dict[str, Any]:
@@ -564,7 +602,9 @@ class CleanWorldRouter:
                 marker = DEFAULT_SPAWNS[level_id]
                 if level_id in CAMP_LOCATIONS:
                     marker = self.store.get_latest_campsite(state.sid, level_id) or marker
-                reply = encode_non_town_level_reply(level_id, marker)
+                reply = encode_non_town_level_reply(
+                    level_id, marker, battle_json=self._battle_level_json(state.sid, level_id)
+                )
             elif level_id == 2001:
                 world = self.store.get_world_state(state.sid)
                 marker = world["pending_town_marker"]
@@ -572,7 +612,10 @@ class CleanWorldRouter:
                     reply = encode_town_level_reply(world["town_baseline_pos"], marker=marker)
                 else:
                     pos = self.store.get_latest_town_position(state.sid)
-                    reply = encode_town_level_reply(pos, marker=None)
+                    if pos is None:
+                        reply = encode_initial_town_result(level_id=2001)
+                    else:
+                        reply = encode_town_level_reply(pos, marker=None)
             else:
                 raise ValueError("Unsupported Entry level")
         elif state.phase == "return_map_sent":
@@ -594,7 +637,9 @@ class CleanWorldRouter:
             if level_id == 2001:
                 reply = encode_town_level_reply(committed["town_baseline_pos"], marker=marker)
             else:
-                reply = encode_non_town_level_reply(level_id, marker)
+                reply = encode_non_town_level_reply(
+                    level_id, marker, battle_json=self._battle_level_json(state.sid, level_id)
+                )
         elif state.phase == "level_sent":
             if level_id == state.level_id and level_id in CAMP_LOCATIONS and state.pending_intra_marker is None:
                 self._send(conn, LEVEL_ENTER_RESULT, encode_non_town_level_reply(level_id, b"", result=1))
@@ -608,7 +653,9 @@ class CleanWorldRouter:
                 world = self.store.get_world_state(state.sid)
                 reply = encode_town_level_reply(world["town_baseline_pos"], marker=marker)
             else:
-                reply = encode_non_town_level_reply(level_id, marker)
+                reply = encode_non_town_level_reply(
+                    level_id, marker, battle_json=self._battle_level_json(state.sid, level_id)
+                )
         else:
             raise ValueError("LevelEnter invalid in current connection phase")
 
@@ -726,16 +773,18 @@ class CleanWorldRouter:
             network_id = decode_u32_request(body, type_id)
             result = 0
             if type_id == CAMP_ENTER:
-                if (state.arrived_level != state.level_id or not state.nearby_camp
+                camp_label = state.nearby_camp or CAMPSITE_BY_NET_ID.get((state.level_id, network_id))
+                if (state.arrived_level != state.level_id or not camp_label
                         or state.active_campsite_network_id not in (None, network_id)):
                     result = 1
                 elif state.active_campsite_network_id is None:
                     try:
-                        updates = self.store.enter_campsite(state.sid, state.level_id, state.nearby_camp)
+                        updates = self.store.enter_campsite(state.sid, state.level_id, camp_label)
                     except BusinessRejected:
                         result = 1
                     else:
                         self._send_item_update_if_any(conn, updates)
+                        state.nearby_camp = camp_label
                         state.active_campsite_network_id = network_id
             elif type_id in (BOSS_RETRY_USE, BOSS_RETRY_LEAVE):
                 if network_id != state.retry_network_id or state.retry_label is None:
@@ -762,7 +811,9 @@ class CleanWorldRouter:
                 self._send(conn, CAMP_REST_RESULT, encode_campsite_rest_result(result=1))
                 return {"response_sent": True}
             self._send_battle_item_refill(conn, state)
-            reply = encode_campsite_rest_result(result=0)
+            reply = encode_campsite_rest_result(
+                result=0, battle_json=self._battle_level_json(state.sid, state.level_id)
+            )
             self._send(conn, CAMP_REST_RESULT, reply)
             self.emit("campsite_rested", sid=state.sid, level_id=state.level_id, body_bytes=len(reply))
             return {"response_sent": True}
@@ -779,10 +830,12 @@ class CleanWorldRouter:
         if type_id == BOSS_RETRY_ENTER:
             network_id = decode_u32_request(body, BOSS_RETRY_ENTER)
             count, ticks, result = 0, 0, 1
-            if state.retry_network_id in (None, network_id) and state.retry_label:
+            retry_label = state.retry_label or BOSS_RETRY_BY_NET_ID.get((state.level_id, network_id))
+            if state.retry_network_id in (None, network_id) and retry_label:
                 for _, label, _, used, next_ticks in self.store.get_boss_retry_points(state.sid):
-                    if label == state.retry_label:
+                    if label == retry_label:
                         count, ticks, result = used, next_ticks, 0
+                        state.retry_label = retry_label
                         state.retry_network_id = network_id
                         break
             reply = encode_boss_retry_enter_result(
@@ -809,19 +862,31 @@ class CleanWorldRouter:
             if revive in CAMP_LOCATIONS.get(state.level_id, ()):
                 state.nearby_camp = revive
             self._send_battle_item_refill(conn, state)
-            reply = encode_player_dead_result(result=0, revive_map_point=revive)
+            reply = encode_player_dead_result(
+                result=0,
+                revive_map_point=revive,
+                battle_json=self._battle_level_json(state.sid, state.level_id),
+            )
             self._send_notice(conn, state, PLAYER_DEAD_RESULT, reply)
             self.emit("player_dead_revived", sid=state.sid, level_id=state.level_id, revive=revive, body_bytes=len(reply))
             return {"response_sent": True}
         if type_id == ENTITY_INTERACT:
             network_id, tag = decode_entity_interact(body)
-            # The same sentinel is used for multiple actors. Acknowledge the
-            # interaction now, but only the following named fact can award loot.
-            reply = encode_entity_interact_result(result=0, network_id=network_id, tag=tag, rewards=None)
-            self._send_notice(conn, state, ENTITY_INTERACT_RESULT, reply)
-            state.awaiting_interaction_name = (
-                tag == ACTIVATED and state.level_id in CAMP_LOCATIONS and state.arrived_level == state.level_id
+            active = tag == ACTIVATED and state.level_id in CAMP_LOCATIONS and state.arrived_level == state.level_id
+            label = LOOT_BY_NET_ID.get((state.level_id, network_id)) if active else None
+            state.awaiting_interaction_name = active and label is None
+            loot, result = None, 0
+            if label:
+                try:
+                    loot = self.store.collect_loot(state.sid, state.level_id, state.epoch, label)
+                except BusinessRejected:
+                    result = 1
+            reply = encode_entity_interact_result(
+                result=result, network_id=network_id, tag=tag, rewards=loot[1] if loot else None
             )
+            self._send_notice(conn, state, ENTITY_INTERACT_RESULT, reply)
+            if loot:
+                self._notify_loot(conn, state, label, 0, loot)
             self.emit("entity_interacted", level_id=state.level_id, network_id=network_id,
                       tag=tag, body_bytes=len(reply))
             return {"response_sent": True}
@@ -981,6 +1046,9 @@ class CleanWorldRouter:
                 state.sid, did, self._current_char_type(state), self.item_catalog
             )
             self._send_item_update_if_any(conn, res["changed_items"], res["deleted"])
+            if res["color_add"]:
+                self._send_notice(conn, state, OUTFIT_COLOR_SLOT_ADD_SYNC,
+                                  encode_outfit_color_slot_add_sync(res["color_add"]))
             reply = encode_weapon_crafting_craft_result(
                 result=res["result"],
                 crafting_data_id=did,
@@ -1233,7 +1301,7 @@ class CleanWorldRouter:
             return encode_monster_killed_result(result=1, rewards=None)
         self._require_state(conn, ctx)
         monster_ref = decode_u32_request(body, MONSTER_KILLED)
-        if state.level_id != 1001 or state.arrived_level != state.level_id or state.active_retry_label:
+        if state.level_id not in (1001, 1002) or state.arrived_level != state.level_id:
             # A network reference alone does not identify an NPC or a reward group.
             if state.level_id in NORMAL_NPCS and state.arrived_level == state.level_id:
                 state.pending_kill_reports += 1
@@ -1275,6 +1343,14 @@ class CleanWorldRouter:
         if owned is None or owned["sid"] != state.sid:
             raise ValueError("Current Slot missing or belongs to another session")
         return int(owned["character_type"])
+
+    def _notify_loot(self, conn, state, label, jid, loot):
+        changed, rewards, unlocked = loot
+        self._send_item_update_if_any(conn, changed)
+        if unlocked:
+            self._send_contents_unlocks(conn, state, (unlocked, None))
+        self.emit("loot_collected", level_id=state.level_id, actor_label=label, jid=jid,
+                  rewards=rewards, item_reward_issued=bool(rewards))
 
     def _send_item_update_if_any(
         self,
@@ -1321,7 +1397,7 @@ class CleanWorldRouter:
             ))
             self.emit("map_request_rejected", level_id=state.level_id, target_level=target_level)
             return {"response_sent": True}
-        battle_info = b"" if target_level == 2001 else b"{}"
+        battle_info = b"" if target_level == 2001 else self._battle_level_json(state.sid, target_level)
         reply = encode_map_result(
             result_raw=0, map_point_utf8=point, battle_info_utf8=battle_info, selector=1
         )
@@ -1360,8 +1436,6 @@ class CleanWorldRouter:
         if state.phase != "level_sent" or state.delivery_uncertain:
             raise BusinessRejected("Goal events require a current level")
         ack = encode_u32_result(GOAL_EVENT_ACK, 0)
-        awaiting_name = state.awaiting_interaction_name
-        state.awaiting_interaction_name = False
 
         self.emit(
             "goal_facts_observed",
@@ -1391,6 +1465,9 @@ class CleanWorldRouter:
         )
 
         kinds = {f["kind"] for f in facts}
+        awaiting_name = state.awaiting_interaction_name and "InteractObject" in kinds
+        if awaiting_name:
+            state.awaiting_interaction_name = False
         reported = state.pending_kill_reports
         # Adjacent reports can be batched into a single typed list. The recorded
         # peer occasionally ends a dialogue between the report and that list.
@@ -1462,10 +1539,13 @@ class CleanWorldRouter:
         camp_names = set()
         guide_ids = []
         trigger_ids = set()
+        retry_objects = set()
         for fact in facts:
             if fact["kind"] in ("EnterCampsite", "InteractObject"):
                 obj = fact.get("campsite_data_id") or fact.get("world_object_id") or ""
                 marker = BATTLE_MARKERS.get(obj.lower())
+                if fact["kind"] == "InteractObject" and obj in RETRY_IDS and marker and marker[1] == state.level_id:
+                    retry_objects.add(obj)
                 if marker and marker[0] in CAMP_LOCATIONS.get(state.level_id, ()):
                     camp_names.add(marker[0])
             elif fact["kind"] == "CompleteGuide":
@@ -1484,7 +1564,22 @@ class CleanWorldRouter:
             guide_unlocks.append(8)
         if state.level_id == 1001 and "ETV_Guide_BossRetry" in trigger_ids:
             guide_unlocks.append(18)
-        phase_id, current_done = self.store.current_phase_status(state.sid)
+        # Map visibility precedes the BossRetry unlock. Use the same eligibility
+        # for story credit and menu binding, including a guide in this frame.
+        story = None
+        new_retry_points = set()
+        if retry_objects:
+            story = self.store.get_story_state(state.sid)
+            if 18 not in story["contents"] and 18 not in guide_unlocks:
+                retry_objects.clear()
+            else:
+                points = {r[1]: r[2] for r in self.store.get_boss_retry_points(state.sid)}
+                if any(s[0] == 110109 and s[1] == 2 for s in story["stories"]):
+                    new_retry_points = retry_objects.difference(points, (RIFT_LABEL,))
+                retry_objects = {label for label in retry_objects if points.get(label) == 2} | new_retry_points
+            phase_id, current_done = story["current_phase"], story["current_done"]
+        else:
+            phase_id, current_done = self.store.current_phase_status(state.sid)
         rule = self.rules.rules_by_phase.get(phase_id)
         supported = rule and rule["completion_mode"] != "UNSUPPORTED_ZERO_BUSINESS_WRITE_ZERO_NOTICE"
         matched_gids = []
@@ -1495,7 +1590,9 @@ class CleanWorldRouter:
                 # A single pending objective needs no scan of completed chapters.
                 done_ids = set()
                 if len(phase_goals) > 1:
-                    done_ids = {g[0] for g in self.store.get_story_state(state.sid)["goals"] if g[2]}
+                    if story is None:
+                        story = self.store.get_story_state(state.sid)
+                    done_ids = {g[0] for g in story["goals"] if g[2]}
                 for goal in phase_goals:
                     gid, cause = int(goal["goal_id"]), goal["cause"]
                     if gid in done_ids or cause["kind"] not in kinds:
@@ -1504,6 +1601,8 @@ class CleanWorldRouter:
                             and (not retry or retry[0] != RIFT_LABEL)):
                         continue
                     if match_cause(cause, facts) is not None:
+                        if cause["params"].get("world_object_id") == RIFT_LABEL and RIFT_LABEL not in retry_objects:
+                            continue
                         matched_gids.append(gid)
 
         elif supported and current_done and not rule.get("handoff_to_story"):
@@ -1553,22 +1652,17 @@ class CleanWorldRouter:
 
         map_changed = camp_created
         for f in facts:
-            if f["kind"] in ("InteractObject", "EnterTrigger"):
-                wobj = str(f.get("world_object_id") or "")
-                if wobj not in RETRY_IDS or map_point_target_level(wobj) != state.level_id:
+            if f["kind"] == "InteractObject" and f.get("world_object_id") in RETRY_IDS:
+                wobj = f["world_object_id"]
+                if map_point_target_level(wobj) != state.level_id:
                     continue
                 if state.retry_label != wobj:
                     state.clear_retry()
-                if not any(r[1] == wobj for r in self.store.get_boss_retry_points(state.sid)):
-                    # Merely passing a locked point cannot publish it as usable.
-                    if wobj == RIFT_LABEL or f["kind"] != "InteractObject":
-                        continue
-                    story = self.store.get_story_state(state.sid)
-                    if 18 not in story["contents"] or not any(
-                        s[0] == 110109 and s[1] == 2 for s in story["stories"]
-                    ):
-                        continue
+                if wobj not in retry_objects:
+                    continue
+                if wobj in new_retry_points:
                     self.store.record_boss_retry_point(state.sid, state.level_id, wobj)
+                    new_retry_points.remove(wobj)
                     map_changed = True
                 state.retry_label = wobj
             elif f["kind"] == "LeaveTrigger" and f["world_object_id"] == state.retry_label:
@@ -1587,12 +1681,7 @@ class CleanWorldRouter:
             self._send_contents_unlocks(conn, state, ([cid], None))
 
         if loot is not None:
-            changed, rewards, unlocked = loot
-            self._send_item_update_if_any(conn, changed)
-            if unlocked:
-                self._send_contents_unlocks(conn, state, (unlocked, None))
-            self.emit("loot_collected", level_id=state.level_id, actor_label=pickup[2], jid=jid,
-                      rewards=rewards, item_reward_issued=bool(rewards))
+            self._notify_loot(conn, state, pickup[2], jid, loot)
         if not matched_gids and (retry or normal_count or field_kills):
             self._send_item_update_if_any(conn, items)
             if retry:
